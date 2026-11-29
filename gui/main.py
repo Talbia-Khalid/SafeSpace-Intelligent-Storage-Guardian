@@ -1966,7 +1966,7 @@ class SafeSpaceApp(ctk.CTk):
             command=lambda: self.open_page("Dashboard")
         ).pack(pady=(5, 20))
 
-    # ==========================================================
+        # ==========================================================
     # DUPLICATE DETECTOR
     # ==========================================================
 
@@ -1984,19 +1984,21 @@ class SafeSpaceApp(ctk.CTk):
 
         panel.pack(fill="both", expand=True, padx=5, pady=10)
 
+        # HEADER
+
         ctk.CTkLabel(
             panel,
             text="DUPLICATE FILE DETECTION",
             font=FONT_TECH,
             text_color=PURPLE
-        ).pack(pady=(30, 8))
+        ).pack(pady=(20, 5))
 
         ctk.CTkLabel(
             panel,
             text="Duplicate Detector",
             font=(FONT, 27, "bold"),
             text_color=TEXT
-        ).pack(pady=8)
+        ).pack(pady=5)
 
         ctk.CTkLabel(
             panel,
@@ -2005,48 +2007,327 @@ class SafeSpaceApp(ctk.CTk):
             text_color=MUTED
         ).pack(pady=5)
 
-        # Selected folder display
+        # SELECTED FOLDER
 
         folder_label = ctk.CTkLabel(
             panel,
             text="No folder selected",
             font=FONT_TECH,
             text_color=MUTED,
-            wraplength=650
+            wraplength=750
         )
 
-        folder_label.pack(pady=15)
-
-        # Results box
-
-        result_box = ctk.CTkTextbox(
-            panel,
-            width=700,
-            height=250,
-            corner_radius=16,
-            fg_color=BG,
-            text_color=PURPLE,
-            font=(MONO, 13),
-            border_width=1,
-            border_color=BORDER
-        )
-
-        result_box.pack(fill="x", padx=35, pady=15)
-
-        result_box.insert(
-            "1.0",
-            "Select a folder to search for duplicate files."
-        )
-
-        result_box.configure(state="disabled")
-
-        # Store selected folder
+        folder_label.pack(pady=8)
 
         selected_folder = {"path": ""}
 
-        # --------------------------------------------------
+        # SCAN STATUS
+
+        status_label = ctk.CTkLabel(
+            panel,
+            text="● WAITING FOR SCAN",
+            font=(FONT, 11, "bold"),
+            text_color=ORANGE
+        )
+
+        status_label.pack(pady=5)
+
+        # SUMMARY CARDS
+
+        stats_frame = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
+        )
+
+        stats_frame.pack(fill="x", padx=20, pady=8)
+
+        stats_frame.grid_columnconfigure(
+            (0, 1, 2, 3),
+            weight=1
+        )
+
+        def create_stat_card(column, title, color):
+
+            card = ctk.CTkFrame(
+                stats_frame,
+                fg_color=CARD_ALT,
+                corner_radius=15,
+                border_width=1,
+                border_color=BORDER
+            )
+
+            card.grid(
+                row=0,
+                column=column,
+                sticky="nsew",
+                padx=5,
+                pady=5
+            )
+
+            ctk.CTkLabel(
+                card,
+                text=title,
+                font=(FONT, 10, "bold"),
+                text_color=MUTED
+            ).pack(pady=(12, 4))
+
+            value = ctk.CTkLabel(
+                card,
+                text="--",
+                font=(FONT, 21, "bold"),
+                text_color=color
+            )
+
+            value.pack(pady=(3, 12))
+
+            return value
+
+        scanned_value = create_stat_card(
+            0, "FILES SCANNED", CYAN
+        )
+
+        pairs_value = create_stat_card(
+            1, "DUPLICATE PAIRS", PURPLE
+        )
+
+        duplicate_value = create_stat_card(
+            2, "DUPLICATE FILES", ORANGE
+        )
+
+        savings_value = create_stat_card(
+            3, "SPACE SAVINGS", GREEN
+        )
+
+        # SEARCH AND FILTER
+
+        ctk.CTkLabel(
+            panel,
+            text="DUPLICATE FILE RESULTS",
+            font=FONT_TECH,
+            text_color=PURPLE
+        ).pack(pady=(12, 5))
+
+        filter_frame = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
+        )
+
+        filter_frame.pack(fill="x", padx=30, pady=8)
+
+        search_entry = ctk.CTkEntry(
+            filter_frame,
+            placeholder_text="Search filename or folder path...",
+            height=40,
+            corner_radius=12,
+            fg_color=BG,
+            border_color=BORDER,
+            text_color=TEXT,
+            font=FONT_BODY
+        )
+
+        search_entry.pack(
+            side="left",
+            fill="x",
+            expand=True,
+            padx=(0, 10)
+        )
+
+        category_filter = ctk.CTkOptionMenu(
+            filter_frame,
+            values=[
+                "All",
+                "Images",
+                "Documents",
+                "Videos",
+                "Audio",
+                "Code",
+                "Other"
+            ],
+            height=40,
+            corner_radius=12,
+            fg_color="#302747",
+            button_color=PURPLE,
+            button_hover_color="#8872DB",
+            text_color=TEXT,
+            font=(FONT, 11, "bold")
+        )
+
+        category_filter.pack(side="right")
+
+        # RESULTS BOX
+
+        results_box = ctk.CTkTextbox(
+            panel,
+            height=220,
+            corner_radius=15,
+            fg_color=BG,
+            text_color=TEXT,
+            font=(MONO, 11),
+            border_width=1,
+            border_color=BORDER,
+            wrap="word"
+        )
+
+        results_box.pack(
+            fill="both",
+            expand=True,
+            padx=30,
+            pady=8
+        )
+
+        results_box.insert(
+            "1.0",
+            "Select a folder and scan for duplicate files."
+        )
+
+        results_box.configure(state="disabled")
+
+        # SCAN DATA
+
+        scan_data = {
+            "pairs": [],
+            "scanned": 0,
+            "pair_count": 0,
+            "duplicate_files": 0,
+            "savings": 0.0
+        }
+
+        # FILE TYPE DETECTION
+
+        def get_file_category(path):
+
+            extension = os.path.splitext(path)[1].lower()
+
+            if extension in [
+                ".jpg", ".jpeg", ".png", ".gif",
+                ".bmp", ".webp", ".svg"
+            ]:
+                return "Images"
+
+            elif extension in [
+                ".pdf", ".doc", ".docx", ".txt",
+                ".rtf", ".xls", ".xlsx", ".ppt",
+                ".pptx", ".csv"
+            ]:
+                return "Documents"
+
+            elif extension in [
+                ".mp4", ".mkv", ".avi",
+                ".mov", ".webm"
+            ]:
+                return "Videos"
+
+            elif extension in [
+                ".mp3", ".wav", ".flac",
+                ".aac", ".ogg"
+            ]:
+                return "Audio"
+
+            elif extension in [
+                ".c", ".h", ".cpp", ".py",
+                ".java", ".js", ".html", ".css"
+            ]:
+                return "Code"
+
+            else:
+                return "Other"
+
+        # UPDATE RESULTS
+
+        def update_results():
+
+            query = search_entry.get().lower().strip()
+
+            selected_category = category_filter.get()
+
+            filtered_pairs = []
+
+            for pair in scan_data["pairs"]:
+
+                file1 = pair["file1"]
+                file2 = pair["file2"]
+
+                if query and (
+                    query not in file1.lower()
+                    and query not in file2.lower()
+                ):
+                    continue
+
+                if selected_category != "All":
+
+                    category1 = get_file_category(file1)
+                    category2 = get_file_category(file2)
+
+                    if (
+                        category1 != selected_category
+                        and category2 != selected_category
+                    ):
+                        continue
+
+                filtered_pairs.append(pair)
+
+            results_box.configure(state="normal")
+
+            results_box.delete("1.0", "end")
+
+            if not scan_data["pairs"]:
+
+                results_box.insert(
+                    "1.0",
+                    "No duplicate files found.\n\n"
+                    "Your selected folder contains no detected duplicates."
+                )
+
+            elif not filtered_pairs:
+
+                results_box.insert(
+                    "1.0",
+                    "No matching results.\n\n"
+                    "Try another search or file-type filter."
+                )
+
+            else:
+
+                output = ""
+
+                for index, pair in enumerate(
+                    filtered_pairs,
+                    start=1
+                ):
+
+                    file1 = pair["file1"]
+                    file2 = pair["file2"]
+
+                    output += (
+                        f"DUPLICATE MATCH {index}\n"
+                        f"{'─' * 42}\n\n"
+                        f"FILE 1: {os.path.basename(file1)}\n"
+                        f"Path: {file1}\n\n"
+                        f"FILE 2: {os.path.basename(file2)}\n"
+                        f"Path: {file2}\n\n"
+                    )
+
+                output += (
+                    f"\nShowing {len(filtered_pairs)} "
+                    f"matching pairs."
+                )
+
+                results_box.insert("1.0", output)
+
+            results_box.configure(state="disabled")
+
+        # SEARCH EVENTS
+
+        search_entry.bind(
+            "<KeyRelease>",
+            lambda event: update_results()
+        )
+
+        category_filter.configure(
+            command=lambda choice: update_results()
+        )
+
         # SELECT FOLDER
-        # --------------------------------------------------
 
         def select_folder():
 
@@ -2063,20 +2344,25 @@ class SafeSpaceApp(ctk.CTk):
                     text_color=PURPLE
                 )
 
-                result_box.configure(state="normal")
-                result_box.delete("1.0", "end")
-
-                result_box.insert(
-                    "1.0",
-                    "Folder selected successfully.\n\n"
-                    "Click SCAN DUPLICATES to begin."
+                status_label.configure(
+                    text="● FOLDER SELECTED — READY TO SCAN",
+                    text_color=ORANGE
                 )
 
-                result_box.configure(state="disabled")
+                scan_data["pairs"] = []
 
-        # --------------------------------------------------
+                scanned_value.configure(text="--")
+                pairs_value.configure(text="--")
+                duplicate_value.configure(text="--")
+                savings_value.configure(text="--")
+
+                search_entry.delete(0, "end")
+
+                category_filter.set("All")
+
+                update_results()
+
         # RUN DUPLICATE SCAN
-        # --------------------------------------------------
 
         def run_duplicate_scan():
 
@@ -2084,27 +2370,19 @@ class SafeSpaceApp(ctk.CTk):
 
             if not folder_path:
 
-                result_box.configure(state="normal")
-                result_box.delete("1.0", "end")
-
-                result_box.insert(
-                    "1.0",
-                    "Please select a folder first."
+                status_label.configure(
+                    text="● PLEASE SELECT A FOLDER",
+                    text_color=RED
                 )
 
-                result_box.configure(state="disabled")
                 return
 
-            result_box.configure(state="normal")
-            result_box.delete("1.0", "end")
-
-            result_box.insert(
-                "1.0",
-                "Scanning for duplicate files...\n"
-                "Please wait."
+            status_label.configure(
+                text="● SCANNING FILES...",
+                text_color=ORANGE
             )
 
-            result_box.configure(state="disabled")
+            self.update_idletasks()
 
             project_path = os.path.dirname(
                 os.path.dirname(os.path.abspath(__file__))
@@ -2124,96 +2402,221 @@ class SafeSpaceApp(ctk.CTk):
                     timeout=120
                 )
 
-                result_box.configure(state="normal")
-                result_box.delete("1.0", "end")
+                output = result.stdout
 
-                if result.returncode == 0:
+                if result.returncode != 0:
 
-                    result_box.insert(
-                        "1.0",
-                        result.stdout
+                    status_label.configure(
+                        text="● SCAN FAILED",
+                        text_color=RED
                     )
 
-                    if result.stderr:
-                        result_box.insert(
-                            "end",
-                            "\nWarnings:\n" + result.stderr
-                        )
+                    results_box.configure(state="normal")
+                    results_box.delete("1.0", "end")
 
-                else:
-
-                    result_box.insert(
+                    results_box.insert(
                         "1.0",
                         "Duplicate detection failed.\n\n"
                         + result.stderr
-                        + result.stdout
+                        + output
                     )
 
-                result_box.configure(state="disabled")
+                    results_box.configure(state="disabled")
+
+                    return
+
+                # PARSE SCANNED FILES
+
+                scanned_match = re.search(
+                    r"Total Files Scanned:\s*(\d+)",
+                    output
+                )
+
+                pair_match = re.search(
+                    r"Total Duplicate Pairs:\s*(\d+)",
+                    output
+                )
+
+                savings_match = re.search(
+                    r"Potential Storage Savings:\s*([\d.]+)\s*MB",
+                    output
+                )
+
+                scanned = (
+                    int(scanned_match.group(1))
+                    if scanned_match else 0
+                )
+
+                pair_count = (
+                    int(pair_match.group(1))
+                    if pair_match else 0
+                )
+
+                savings = (
+                    float(savings_match.group(1))
+                    if savings_match else 0.0
+                )
+
+                # PARSE DUPLICATE PAIRS
+
+                matches = re.findall(
+                    r"Duplicate Found:\s*\n"
+                    r"File 1:\s*(.*?)\n"
+                    r"File 2:\s*(.*?)\n",
+                    output
+                )
+
+                pairs = []
+
+                unique_files = set()
+
+                for file1, file2 in matches:
+
+                    file1 = file1.strip()
+                    file2 = file2.strip()
+
+                    pairs.append({
+                        "file1": file1,
+                        "file2": file2
+                    })
+
+                    unique_files.add(file1)
+                    unique_files.add(file2)
+
+                # SAVE SCAN DATA
+
+                scan_data["pairs"] = pairs
+                scan_data["scanned"] = scanned
+                scan_data["pair_count"] = pair_count
+                scan_data["duplicate_files"] = len(unique_files)
+                scan_data["savings"] = savings
+
+                # UPDATE SUMMARY CARDS
+
+                scanned_value.configure(
+                    text=str(scanned)
+                )
+
+                pairs_value.configure(
+                    text=str(pair_count)
+                )
+
+                duplicate_value.configure(
+                    text=str(len(unique_files))
+                )
+
+                savings_value.configure(
+                    text=f"{savings:.2f} MB"
+                )
+
+                # UPDATE STATUS
+
+                if pair_count > 0:
+
+                    status_label.configure(
+                        text="● DUPLICATES DETECTED",
+                        text_color=ORANGE
+                    )
+
+                else:
+
+                    status_label.configure(
+                        text="● SCAN COMPLETE — NO DUPLICATES",
+                        text_color=GREEN
+                    )
+
+                search_entry.delete(0, "end")
+
+                category_filter.set("All")
+
+                update_results()
+
+                if result.stderr:
+
+                    results_box.configure(state="normal")
+
+                    results_box.insert(
+                        "end",
+                        "\n\nWarnings:\n" + result.stderr
+                    )
+
+                    results_box.configure(state="disabled")
 
             except subprocess.TimeoutExpired:
 
-                result_box.configure(state="normal")
-                result_box.delete("1.0", "end")
-
-                result_box.insert(
-                    "1.0",
-                    "Error: Duplicate scanning took too long."
+                status_label.configure(
+                    text="● SCAN TIMED OUT",
+                    text_color=RED
                 )
-
-                result_box.configure(state="disabled")
 
             except Exception as error:
 
-                result_box.configure(state="normal")
-                result_box.delete("1.0", "end")
+                status_label.configure(
+                    text="● SCAN ERROR",
+                    text_color=RED
+                )
 
-                result_box.insert(
+                results_box.configure(state="normal")
+
+                results_box.delete("1.0", "end")
+
+                results_box.insert(
                     "1.0",
                     f"Error: {error}"
                 )
 
-                result_box.configure(state="disabled")
+                results_box.configure(state="disabled")
 
-        # --------------------------------------------------
         # BUTTONS
-        # --------------------------------------------------
+
+        button_frame = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
+        )
+
+        button_frame.pack(pady=10)
 
         ctk.CTkButton(
-            panel,
+            button_frame,
             text="SELECT FOLDER",
-            height=45,
-            corner_radius=14,
+            width=180,
+            height=43,
+            corner_radius=13,
             fg_color="#302747",
             hover_color="#453663",
             text_color=PURPLE,
             font=(FONT, 12, "bold"),
             command=select_folder
-        ).pack(pady=8)
+        ).pack(side="left", padx=7)
 
         ctk.CTkButton(
-            panel,
+            button_frame,
             text="SCAN DUPLICATES",
-            height=48,
-            corner_radius=14,
+            width=200,
+            height=43,
+            corner_radius=13,
             fg_color=PURPLE,
             hover_color="#8872DB",
             text_color="#FFFFFF",
-            font=(FONT, 13, "bold"),
+            font=(FONT, 12, "bold"),
             command=run_duplicate_scan
-        ).pack(pady=8)
+        ).pack(side="left", padx=7)
 
         ctk.CTkButton(
             panel,
             text="←  BACK TO DASHBOARD",
-            height=42,
-            corner_radius=14,
+            height=40,
+            corner_radius=13,
             fg_color=CARD_ALT,
             hover_color=BORDER,
             text_color=TEXT,
             font=(FONT, 12, "bold"),
             command=lambda: self.open_page("Dashboard")
-        ).pack(pady=(10, 25))
+        ).pack(pady=(3, 12))
+
+    # ==========================================================
+    # Emergency Mode
+    # ==========================================================
 
     def show_emergency_mode(self):
 
