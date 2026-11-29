@@ -3,10 +3,12 @@ import tkinter as tk
 import shutil
 import subprocess
 import os
+import sys
 import threading
 import queue
 from datetime import datetime
-from tkinter import filedialog
+from tkinter import filedialog, messagebox
+from PIL import Image
 
 # ==========================================================
 # SAFESPACE - ROUNDED CYBERSECURITY INTERFACE
@@ -316,6 +318,18 @@ class SafeSpaceApp(ctk.CTk):
 
         elif name == "Emergency Mode":
             self.show_emergency_mode()
+
+        elif name == "Recovery Vault":
+            self.show_recovery_vault()
+
+        elif name == "Cleanup Recommendations":
+            self.show_cleanup_recommendations()
+
+        elif name == "Storage Reports":
+            self.show_storage_reports()
+
+        elif name == "Storage History":
+            self.show_storage_history()
  
         else:
             self.show_tool_page(name)
@@ -2491,6 +2505,638 @@ class SafeSpaceApp(ctk.CTk):
             command=lambda: self.open_page("Dashboard")
         ).pack(pady=(10, 25))
 
+
+    # ==========================================================
+    # RECOVERY VAULT
+    # ==========================================================
+
+    def show_recovery_vault(self):
+
+        self.clear_content()
+
+        panel = ctk.CTkFrame(
+            self.content, fg_color=CARD, corner_radius=22,
+            border_width=1, border_color=BORDER
+        )
+        panel.pack(fill="both", expand=True, padx=5, pady=10)
+
+        ctk.CTkLabel(
+            panel, text="SECURE FILE RECOVERY",
+            font=FONT_TECH, text_color=PURPLE
+        ).pack(pady=(25, 5))
+
+        ctk.CTkLabel(
+            panel, text="Recovery Vault",
+            font=(FONT, 27, "bold"), text_color=TEXT
+        ).pack(pady=5)
+
+        ctk.CTkLabel(
+            panel,
+            text="Quarantine suspicious files and restore them when needed.",
+            font=FONT_BODY, text_color=MUTED
+        ).pack(pady=5)
+
+        result_box = ctk.CTkTextbox(
+            panel, height=230, corner_radius=15,
+            fg_color=BG, text_color=PURPLE,
+            font=(MONO, 12), border_width=1,
+            border_color=BORDER
+        )
+        result_box.pack(fill="x", padx=25, pady=15)
+
+        def show_result(message):
+            result_box.configure(state="normal")
+            result_box.delete("1.0", "end")
+            result_box.insert("1.0", message)
+            result_box.configure(state="disabled")
+
+        project_path = os.path.dirname(
+            os.path.dirname(os.path.abspath(__file__))
+        )
+
+        def list_files():
+            try:
+                result = subprocess.run(
+                    ["./backend/safespace", "--vault-list"],
+                    cwd=project_path,
+                    capture_output=True,
+                    text=True,
+                    timeout=20
+                )
+                show_result(result.stdout + result.stderr)
+
+            except Exception as error:
+                show_result("Vault error:\n" + str(error))
+
+        def quarantine_file():
+            file_path = filedialog.askopenfilename(
+                title="Select a file to quarantine"
+            )
+
+            if not file_path:
+                return
+
+            confirm = messagebox.askyesno(
+                "Confirm Quarantine",
+                "Move this file into the Recovery Vault?\n\n"
+                + file_path
+            )
+
+            if not confirm:
+                return
+
+            try:
+                result = subprocess.run(
+                    [
+                        "./backend/safespace",
+                        "--vault-quarantine",
+                        file_path
+                    ],
+                    cwd=project_path,
+                    input="y\n",
+                    capture_output=True,
+                    text=True,
+                    timeout=30
+                )
+
+                show_result(result.stdout + result.stderr)
+
+                if result.returncode == 0:
+                    messagebox.showinfo(
+                        "Recovery Vault",
+                        "Quarantine operation completed."
+                    )
+
+            except Exception as error:
+                show_result("Quarantine error:\n" + str(error))
+
+        restore_frame = ctk.CTkFrame(
+            panel, fg_color="transparent"
+        )
+        restore_frame.pack(pady=8)
+
+        restore_entry = ctk.CTkEntry(
+            restore_frame,
+            width=180,
+            height=42,
+            placeholder_text="Enter File ID",
+            font=FONT_BODY
+        )
+        restore_entry.pack(side="left", padx=6)
+
+        def restore_file():
+            file_id = restore_entry.get().strip()
+
+            if not file_id.isdigit() or int(file_id) <= 0:
+                messagebox.showwarning(
+                    "Invalid ID",
+                    "Please enter a valid file ID."
+                )
+                return
+
+            if not messagebox.askyesno(
+                "Confirm Restore",
+                "Restore quarantined file with ID " + file_id + "?"
+            ):
+                return
+
+            try:
+                result = subprocess.run(
+                    [
+                        "./backend/safespace",
+                        "--vault-restore",
+                        file_id
+                    ],
+                    cwd=project_path,
+                    capture_output=True,
+                    text=True,
+                    timeout=30
+                )
+
+                show_result(result.stdout + result.stderr)
+
+            except Exception as error:
+                show_result("Restore error:\n" + str(error))
+
+        ctk.CTkButton(
+            restore_frame,
+            text="RESTORE FILE",
+            width=150,
+            height=42,
+            fg_color=GREEN,
+            hover_color="#2DBB85",
+            command=restore_file
+        ).pack(side="left", padx=6)
+
+        buttons = ctk.CTkFrame(
+            panel, fg_color="transparent"
+        )
+        buttons.pack(pady=10)
+
+        ctk.CTkButton(
+            buttons, text="VIEW QUARANTINED FILES",
+            height=42, fg_color=PURPLE,
+            hover_color="#8870DC",
+            command=list_files
+        ).pack(side="left", padx=5)
+
+        ctk.CTkButton(
+            buttons, text="QUARANTINE NEW FILE",
+            height=42, fg_color=CARD_ALT,
+            hover_color=BORDER,
+            command=quarantine_file
+        ).pack(side="left", padx=5)
+
+        ctk.CTkButton(
+            panel, text="← BACK TO DASHBOARD",
+            height=40, fg_color=CARD_ALT,
+            hover_color=BORDER,
+            command=lambda: self.open_page("Dashboard")
+        ).pack(pady=(10, 20))
+
+        list_files()
+
+
+    # ==========================================================
+    # CLEANUP RECOMMENDATIONS
+    # ==========================================================
+
+    def show_cleanup_recommendations(self):
+
+        self.clear_content()
+
+        panel = ctk.CTkFrame(
+            self.content, fg_color=CARD, corner_radius=22,
+            border_width=1, border_color=BORDER
+        )
+        panel.pack(fill="both", expand=True, padx=5, pady=10)
+
+        ctk.CTkLabel(
+            panel, text="INTELLIGENT CLEANUP ANALYSIS",
+            font=FONT_TECH, text_color=ORANGE
+        ).pack(pady=(25, 5))
+
+        ctk.CTkLabel(
+            panel, text="Cleanup Recommendations",
+            font=(FONT, 27, "bold"), text_color=TEXT
+        ).pack(pady=5)
+
+        ctk.CTkLabel(
+            panel,
+            text="Find empty, temporary and large files for review.",
+            font=FONT_BODY, text_color=MUTED
+        ).pack(pady=5)
+
+        selected_folder = {"path": ""}
+
+        folder_label = ctk.CTkLabel(
+            panel, text="No folder selected",
+            font=FONT_TECH, text_color=ORANGE
+        )
+        folder_label.pack(pady=10)
+
+        result_box = ctk.CTkTextbox(
+            panel, height=270, corner_radius=15,
+            fg_color=BG, text_color=ORANGE,
+            font=(MONO, 12), border_width=1,
+            border_color=BORDER
+        )
+        result_box.pack(fill="both", expand=True, padx=25, pady=15)
+
+        def show_result(message):
+            result_box.configure(state="normal")
+            result_box.delete("1.0", "end")
+            result_box.insert("1.0", message)
+            result_box.configure(state="disabled")
+
+        def choose_folder():
+            folder = filedialog.askdirectory(
+                title="Select folder for cleanup analysis"
+            )
+
+            if folder:
+                selected_folder["path"] = folder
+                folder_label.configure(
+                    text="SELECTED: " + folder
+                )
+                show_result("Folder selected.\nClick SCAN FOLDER to begin.")
+
+        def run_cleanup():
+
+            folder = selected_folder["path"]
+
+            if not folder:
+                messagebox.showwarning(
+                    "Select Folder",
+                    "Please select a folder first."
+                )
+                return
+
+            show_result("Scanning folder...\nPlease wait.")
+
+            project_path = os.path.dirname(
+                os.path.dirname(os.path.abspath(__file__))
+            )
+
+            try:
+                result = subprocess.run(
+                    [
+                        "./backend/safespace",
+                        "--cleanup",
+                        folder
+                    ],
+                    cwd=project_path,
+                    capture_output=True,
+                    text=True,
+                    timeout=120
+                )
+
+                show_result(result.stdout + result.stderr)
+
+            except subprocess.TimeoutExpired:
+                show_result("Cleanup scan took too long.")
+
+            except Exception as error:
+                show_result("Cleanup error:\n" + str(error))
+
+        buttons = ctk.CTkFrame(
+            panel, fg_color="transparent"
+        )
+        buttons.pack(pady=8)
+
+        ctk.CTkButton(
+            buttons, text="SELECT FOLDER",
+            height=44, fg_color=CARD_ALT,
+            hover_color=BORDER,
+            command=choose_folder
+        ).pack(side="left", padx=6)
+
+        ctk.CTkButton(
+            buttons, text="SCAN FOLDER",
+            height=44, fg_color=ORANGE,
+            hover_color="#D99543",
+            text_color="#FFFFFF",
+            command=run_cleanup
+        ).pack(side="left", padx=6)
+
+        ctk.CTkLabel(
+            panel,
+            text="READ ONLY  •  NO FILES ARE DELETED",
+            font=FONT_TECH, text_color=GREEN
+        ).pack(pady=8)
+
+        ctk.CTkButton(
+            panel, text="← BACK TO DASHBOARD",
+            height=40, fg_color=CARD_ALT,
+            hover_color=BORDER,
+            command=lambda: self.open_page("Dashboard")
+        ).pack(pady=(5, 20))
+
+
+    # ==========================================================
+    # STORAGE REPORTS
+    # ==========================================================
+
+    def show_storage_reports(self):
+
+        self.clear_content()
+
+        panel = ctk.CTkFrame(
+            self.content, fg_color=CARD, corner_radius=22,
+            border_width=1, border_color=BORDER
+        )
+        panel.pack(fill="both", expand=True, padx=5, pady=10)
+
+        ctk.CTkLabel(
+            panel, text="SYSTEM STORAGE DOCUMENTATION",
+            font=FONT_TECH, text_color=CYAN
+        ).pack(pady=(25, 5))
+
+        ctk.CTkLabel(
+            panel, text="Storage Reports",
+            font=(FONT, 27, "bold"), text_color=TEXT
+        ).pack(pady=5)
+
+        ctk.CTkLabel(
+            panel,
+            text="Generate a detailed storage report for a selected folder.",
+            font=FONT_BODY, text_color=MUTED
+        ).pack(pady=5)
+
+        result_box = ctk.CTkTextbox(
+            panel, height=260, corner_radius=15,
+            fg_color=BG, text_color=CYAN,
+            font=(MONO, 12), border_width=1,
+            border_color=BORDER
+        )
+        result_box.pack(fill="x", padx=25, pady=20)
+
+        project_path = os.path.dirname(
+            os.path.dirname(os.path.abspath(__file__))
+        )
+
+        self.last_report_path = None
+
+        def show_result(message):
+            result_box.configure(state="normal")
+            result_box.delete("1.0", "end")
+            result_box.insert("1.0", message)
+            result_box.configure(state="disabled")
+
+        def generate_report():
+
+            folder = filedialog.askdirectory(
+                title="Select folder for storage report"
+            )
+
+            if not folder:
+                return
+
+            show_result("Generating storage report...\nPlease wait.")
+
+            try:
+                result = subprocess.run(
+                    [
+                        "./backend/safespace",
+                        "--report",
+                        folder
+                    ],
+                    cwd=project_path,
+                    capture_output=True,
+                    text=True,
+                    timeout=120
+                )
+
+                output = result.stdout + result.stderr
+                show_result(output)
+
+                if result.returncode == 0:
+                    for line in result.stdout.splitlines():
+                        if "Report saved at:" in line:
+                            report_path = line.split(
+                                "Report saved at:", 1
+                            )[1].strip()
+
+                            if not os.path.isabs(report_path):
+                                report_path = os.path.join(
+                                    project_path, report_path
+                                )
+
+                            self.last_report_path = report_path
+                            break
+
+            except subprocess.TimeoutExpired:
+                show_result("Report generation took too long.")
+
+            except Exception as error:
+                show_result("Report error:\n" + str(error))
+
+        def open_report():
+
+            report_path = self.last_report_path
+
+            if not report_path or not os.path.isfile(report_path):
+                messagebox.showwarning(
+                    "No Report",
+                    "Generate a report first."
+                )
+                return
+
+            try:
+                subprocess.Popen(["xdg-open", report_path])
+
+            except Exception as error:
+                messagebox.showerror(
+                    "Open Error", str(error)
+                )
+
+        buttons = ctk.CTkFrame(
+            panel, fg_color="transparent"
+        )
+        buttons.pack(pady=10)
+
+        ctk.CTkButton(
+            buttons, text="GENERATE REPORT",
+            height=46, fg_color=CYAN,
+            hover_color="#2AAEBD",
+            text_color="#FFFFFF",
+            command=generate_report
+        ).pack(side="left", padx=6)
+
+        ctk.CTkButton(
+            buttons, text="OPEN LATEST REPORT",
+            height=46, fg_color=CARD_ALT,
+            hover_color=BORDER,
+            command=open_report
+        ).pack(side="left", padx=6)
+
+        ctk.CTkButton(
+            panel, text="← BACK TO DASHBOARD",
+            height=40, fg_color=CARD_ALT,
+            hover_color=BORDER,
+            command=lambda: self.open_page("Dashboard")
+        ).pack(pady=(10, 20))
+
+
+    # ==========================================================
+    # STORAGE HISTORY
+    # ==========================================================
+
+    def show_storage_history(self):
+
+        self.clear_content()
+
+        panel = ctk.CTkFrame(
+            self.content, fg_color=CARD, corner_radius=22,
+            border_width=1, border_color=BORDER
+        )
+        panel.pack(fill="both", expand=True, padx=5, pady=10)
+
+        ctk.CTkLabel(
+            panel, text="STORAGE GROWTH INTELLIGENCE",
+            font=FONT_TECH, text_color=BLUE
+        ).pack(pady=(25, 5))
+
+        ctk.CTkLabel(
+            panel, text="Storage History",
+            font=(FONT, 27, "bold"), text_color=TEXT
+        ).pack(pady=5)
+
+        ctk.CTkLabel(
+            panel,
+            text="Review saved storage readings and growth trends.",
+            font=FONT_BODY, text_color=MUTED
+        ).pack(pady=5)
+
+        result_box = ctk.CTkTextbox(
+            panel, height=230, corner_radius=15,
+            fg_color=BG, text_color=BLUE,
+            font=(MONO, 11), border_width=1,
+            border_color=BORDER
+        )
+        result_box.pack(fill="x", padx=25, pady=15)
+
+        graph_label = ctk.CTkLabel(
+            panel, text="Storage growth graph will appear here.",
+            font=FONT_BODY, text_color=MUTED
+        )
+        graph_label.pack(pady=10)
+
+        project_path = os.path.dirname(
+            os.path.dirname(os.path.abspath(__file__))
+        )
+
+        def show_result(message):
+            result_box.configure(state="normal")
+            result_box.delete("1.0", "end")
+            result_box.insert("1.0", message)
+            result_box.configure(state="disabled")
+
+        def load_history():
+
+            show_result("Loading storage history...")
+
+            try:
+                result = subprocess.run(
+                    ["./backend/safespace", "--history"],
+                    cwd=project_path,
+                    capture_output=True,
+                    text=True,
+                    timeout=30
+                )
+
+                show_result(result.stdout + result.stderr)
+
+            except Exception as error:
+                show_result("History error:\n" + str(error))
+
+        def generate_graph():
+
+            graph_label.configure(
+                image=None,
+                text="Generating storage growth graph..."
+            )
+
+            try:
+                result = subprocess.run(
+                    [
+                        sys.executable,
+                        "backend/storage_graph.py"
+                    ],
+                    cwd=project_path,
+                    capture_output=True,
+                    text=True,
+                    timeout=60
+                )
+
+                if result.returncode != 0:
+                    graph_label.configure(
+                        image=None,
+                        text="Graph generation failed:\n" +
+                        result.stderr
+                    )
+                    return
+
+                graph_path = os.path.join(
+                    project_path,
+                    "reports",
+                    "storage_growth.png"
+                )
+
+                if not os.path.isfile(graph_path):
+                    graph_label.configure(
+                        image=None,
+                        text="Graph image was not created."
+                    )
+                    return
+
+                graph_image = Image.open(graph_path)
+
+                self.history_graph_image = ctk.CTkImage(
+                    light_image=graph_image,
+                    dark_image=graph_image,
+                    size=(750, 375)
+                )
+
+                graph_label.configure(
+                    image=self.history_graph_image,
+                    text=""
+                )
+
+            except Exception as error:
+                graph_label.configure(
+                    image=None,
+                    text="Graph error:\n" + str(error)
+                )
+
+        buttons = ctk.CTkFrame(
+            panel, fg_color="transparent"
+        )
+        buttons.pack(pady=8)
+
+        ctk.CTkButton(
+            buttons, text="REFRESH HISTORY",
+            height=44, fg_color=BLUE,
+            hover_color="#4779D8",
+            command=load_history
+        ).pack(side="left", padx=6)
+
+        ctk.CTkButton(
+            buttons, text="GENERATE GROWTH GRAPH",
+            height=44, fg_color=CARD_ALT,
+            hover_color=BORDER,
+            command=generate_graph
+        ).pack(side="left", padx=6)
+
+        ctk.CTkButton(
+            panel, text="← BACK TO DASHBOARD",
+            height=40, fg_color=CARD_ALT,
+            hover_color=BORDER,
+            command=lambda: self.open_page("Dashboard")
+        ).pack(pady=(10, 20))
+
+        load_history()
+        generate_graph()
 
 # ==========================================================
 # RUN

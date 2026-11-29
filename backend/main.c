@@ -1,46 +1,90 @@
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 #include "safespace.h"
 
 int main(int argc, char *argv[])
 {
     char path[1024];
 
-    // GUI integration mode: Storage Analyzer
+    // Storage Analyzer
     if (argc > 1 && strcmp(argv[1], "--storage") == 0)
     {
         check_storage();
         return 0;
     }
 
-    // GUI integration mode: Folder Analyzer
+    // Folder Analyzer
     if (argc > 2 && strcmp(argv[1], "--folder") == 0)
     {
         analyze_directory(argv[2]);
         return 0;
     }
 
-    // GUI integration mode: Duplicate Detector
+    // Duplicate Detector
     if (argc > 2 && strcmp(argv[1], "--duplicates") == 0)
     {
-      detect_duplicates(argv[2]);
-      return 0;
+        detect_duplicates(argv[2]);
+        return 0;
     }
 
-    // GUI integration mode: Activity Monitor
-     if (argc > 2 && strcmp(argv[1], "--monitor") == 0)
+    // Activity Monitor
+    if (argc > 2 && strcmp(argv[1], "--monitor") == 0)
     {
-       monitor_directory(argv[2]);
-       return 0;
+        monitor_directory(argv[2]);
+        return 0;
     }
 
-    // GUI integration mode: Emergency Mode
+    // Emergency Mode
     if (argc > 2 && strcmp(argv[1], "--emergency") == 0)
     {
-      emergency_mode(argv[2]);
-      return 0;
+        emergency_mode(argv[2]);
+        return 0;
     }
 
+    // Cleanup Recommendations
+    if (argc > 2 && strcmp(argv[1], "--cleanup") == 0)
+    {
+        cleanup_recommendations(argv[2]);
+        return 0;
+    }
+
+    // Recovery Vault: List Files
+    if (argc > 1 && strcmp(argv[1], "--vault-list") == 0)
+    {
+        list_quarantined_files();
+        return 0;
+    }
+
+    // Recovery Vault: Quarantine File
+    if (argc > 2 && strcmp(argv[1], "--vault-quarantine") == 0)
+    {
+        quarantine_file(argv[2]);
+        return 0;
+    }
+
+    // Recovery Vault: Restore File
+    if (argc > 2 && strcmp(argv[1], "--vault-restore") == 0)
+    {
+        restore_file(atoi(argv[2]));
+        return 0;
+    }
+
+    // Storage Reports
+    if (argc > 2 && strcmp(argv[1], "--report") == 0)
+    {
+        generate_storage_report(argv[2]);
+        return 0;
+    }
+
+    // Storage History
+    if (argc > 1 && strcmp(argv[1], "--history") == 0)
+    {
+        show_storage_history();
+        return 0;
+    }
+
+    // Normal Terminal Mode
     printf("================================\n");
     printf("       Welcome to SafeSpace\n");
     printf("================================\n");
@@ -61,7 +105,6 @@ int main(int argc, char *argv[])
     path[strcspn(path, "\n")] = '\0';
 
     analyze_directory(path);
-
     detect_duplicates(path);
     cleanup_recommendations(path);
     emergency_mode(path);

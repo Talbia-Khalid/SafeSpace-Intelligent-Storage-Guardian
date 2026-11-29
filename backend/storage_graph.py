@@ -60,7 +60,9 @@ def generate_storage_graph():
     )
 
     timestamp_column = next(
-        (c for c in columns if c.lower() in ["timestamp", "date", "created_at"]),
+        (c for c in columns if c.lower() in [
+    "timestamp", "date", "created_at", "recorded_at"
+      ]),
         None
     )
 
