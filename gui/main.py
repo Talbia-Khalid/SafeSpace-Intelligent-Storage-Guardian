@@ -903,6 +903,7 @@ class SafeSpaceApp(ctk.CTk):
             command=lambda: self.open_page("Dashboard")
         ).pack(pady=25)
 
+
     # ==========================================================
     # FOLDER ANALYZER
     # ==========================================================
@@ -921,65 +922,335 @@ class SafeSpaceApp(ctk.CTk):
 
         panel.pack(fill="both", expand=True, padx=5, pady=10)
 
+        content = ctk.CTkFrame(
+          panel,
+          fg_color="transparent",
+          corner_radius=15
+        )
+
+        content.pack(fill="both", expand=True, padx=15, pady=10)
+
+        # --------------------------------------------------
+        # HEADER
+        # --------------------------------------------------
+
         ctk.CTkLabel(
-            panel,
+            content,
             text="FOLDER STORAGE ANALYSIS",
             font=FONT_TECH,
             text_color=CYAN
-        ).pack(pady=(30, 8))
+        ).pack(pady=(20, 5))
 
         ctk.CTkLabel(
-            panel,
+            content,
             text="Folder Analyzer",
             font=(FONT, 27, "bold"),
             text_color=TEXT
-        ).pack(pady=8)
-
-        ctk.CTkLabel(
-            panel,
-            text="Select a folder to analyze its files, subfolders and storage size.",
-            font=FONT_BODY,
-            text_color=MUTED
         ).pack(pady=5)
 
-        # Selected folder display
+        ctk.CTkLabel(
+            content,
+            text="Explore folder contents, file types and storage distribution.",
+            font=FONT_BODY,
+            text_color=MUTED
+        ).pack(pady=(0, 18))
+
+        # --------------------------------------------------
+        # FOLDER SELECTION
+        # --------------------------------------------------
+
+        selection_frame = ctk.CTkFrame(
+            content,
+            fg_color=CARD_ALT,
+            corner_radius=16
+        )
+
+        selection_frame.pack(fill="x", padx=15, pady=8)
 
         folder_label = ctk.CTkLabel(
-            panel,
+            selection_frame,
             text="No folder selected",
             font=FONT_TECH,
             text_color=MUTED,
             wraplength=650
         )
 
-        folder_label.pack(pady=15)
+        folder_label.pack(
+            side="left",
+            fill="x",
+            expand=True,
+            padx=18,
+            pady=15
+        )
 
-        # Results box
+        selected_folder = {"path": ""}
 
-        result_box = ctk.CTkTextbox(
-            panel,
-            width=700,
-            height=250,
-            corner_radius=16,
-            fg_color=BG,
-            text_color=CYAN,
-            font=(MONO, 13),
+        # --------------------------------------------------
+        # SCAN STATUS
+        # --------------------------------------------------
+
+        status_label = ctk.CTkLabel(
+            content,
+            text="● WAITING FOR FOLDER SELECTION",
+            font=(FONT, 11, "bold"),
+            text_color=ORANGE
+        )
+
+        status_label.pack(pady=12)
+
+        # --------------------------------------------------
+        # SUMMARY CARDS
+        # --------------------------------------------------
+
+        stats_frame = ctk.CTkFrame(
+            content,
+            fg_color="transparent"
+        )
+
+        stats_frame.pack(fill="x", padx=15, pady=12)
+
+        stats_frame.grid_columnconfigure(
+            (0, 1, 2),
+            weight=1
+        )
+
+        def create_stat_card(column, title, color):
+
+            card = ctk.CTkFrame(
+                stats_frame,
+                fg_color=CARD_ALT,
+                corner_radius=16,
+                border_width=1,
+                border_color=BORDER
+            )
+
+            card.grid(
+                row=0,
+                column=column,
+                sticky="nsew",
+                padx=6,
+                pady=5
+            )
+
+            ctk.CTkLabel(
+                card,
+                text=title,
+                font=(FONT, 11, "bold"),
+                text_color=MUTED
+            ).pack(pady=(18, 5))
+
+            value_label = ctk.CTkLabel(
+                card,
+                text="--",
+                font=(FONT, 23, "bold"),
+                text_color=color
+            )
+
+            value_label.pack(pady=(3, 18))
+
+            return value_label
+
+        files_value = create_stat_card(
+            0, "TOTAL FILES", CYAN
+        )
+
+        folders_value = create_stat_card(
+            1, "SUBFOLDERS", PURPLE
+        )
+
+        size_value = create_stat_card(
+            2, "STORAGE USED", GREEN
+        )
+
+        # --------------------------------------------------
+        # ANALYSIS AREA
+        # --------------------------------------------------
+
+        analysis_frame = ctk.CTkFrame(
+            content,
+            fg_color="transparent"
+        )
+
+        analysis_frame.pack(
+            fill="both",
+            expand=True,
+            padx=15,
+            pady=12
+        )
+
+        analysis_frame.grid_columnconfigure(
+            (0, 1),
+            weight=1
+        )
+
+        # --------------------------------------------------
+        # FILE TYPE CHART PANEL
+        # --------------------------------------------------
+
+        chart_panel = ctk.CTkFrame(
+            analysis_frame,
+            fg_color=CARD_ALT,
+            corner_radius=18,
             border_width=1,
             border_color=BORDER
         )
 
-        result_box.pack(fill="x", padx=35, pady=15)
+        chart_panel.grid(
+            row=0,
+            column=0,
+            sticky="nsew",
+            padx=6,
+            pady=5
+        )
+
+        ctk.CTkLabel(
+            chart_panel,
+            text="FILE TYPE DISTRIBUTION",
+            font=FONT_TECH,
+            text_color=CYAN
+        ).pack(pady=(18, 5))
+
+        from matplotlib.figure import Figure
+        from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+
+        figure = Figure(
+            figsize=(5, 3.4),
+            dpi=100
+        )
+
+        figure.patch.set_facecolor(CARD_ALT)
+
+        ax = figure.add_subplot(111)
+        ax.set_facecolor(CARD_ALT)
+
+        ax.text(
+            0.5,
+            0.5,
+            "Run analysis to view chart",
+            ha="center",
+            va="center",
+            color=MUTED,
+            fontsize=11
+        )
+
+        ax.axis("off")
+
+        figure.tight_layout()
+
+        chart_canvas = FigureCanvasTkAgg(
+            figure,
+            master=chart_panel
+        )
+
+        chart_canvas.get_tk_widget().pack(
+            fill="both",
+            expand=True,
+            padx=8,
+            pady=8
+        )
+
+        # --------------------------------------------------
+        # LARGEST FILES PANEL
+        # --------------------------------------------------
+
+        largest_panel = ctk.CTkFrame(
+            analysis_frame,
+            fg_color=CARD_ALT,
+            corner_radius=18,
+            border_width=1,
+            border_color=BORDER
+        )
+
+        largest_panel.grid(
+            row=0,
+            column=1,
+            sticky="nsew",
+            padx=6,
+            pady=5
+        )
+
+        ctk.CTkLabel(
+            largest_panel,
+            text="FIVE LARGEST FILES",
+            font=FONT_TECH,
+            text_color=PURPLE
+        ).pack(pady=(18, 8))
+
+        largest_box = ctk.CTkTextbox(
+            largest_panel,
+            height=260,
+            corner_radius=12,
+            fg_color=BG,
+            text_color=TEXT,
+            font=(MONO, 11),
+            border_width=1,
+            border_color=BORDER,
+            wrap="word"
+        )
+
+        largest_box.pack(
+            fill="both",
+            expand=True,
+            padx=12,
+            pady=(5, 15)
+        )
+
+        largest_box.insert(
+            "1.0",
+            "Largest files will appear here after scanning."
+        )
+
+        largest_box.configure(state="disabled")
+
+        # --------------------------------------------------
+        # TECHNICAL SCAN OUTPUT
+        # --------------------------------------------------
+
+        ctk.CTkLabel(
+            content,
+            text="SCAN DETAILS",
+            font=FONT_TECH,
+            text_color=CYAN
+        ).pack(pady=(18, 8))
+
+        result_box = ctk.CTkTextbox(
+            content,
+            width=700,
+            height=220,
+            corner_radius=16,
+            fg_color=BG,
+            text_color=CYAN,
+            font=(MONO, 11),
+            border_width=1,
+            border_color=BORDER
+        )
+
+        result_box.pack(
+            fill="x",
+            padx=20,
+            pady=8
+        )
 
         result_box.insert(
             "1.0",
-            "Select a folder to begin analysis."
+            "Select a folder and run the analysis."
         )
 
         result_box.configure(state="disabled")
 
-        # Store selected folder
+        # --------------------------------------------------
+        # HELPER: UPDATE TEXTBOX
+        # --------------------------------------------------
 
-        selected_folder = {"path": ""}
+        def update_textbox(box, message):
+
+            box.configure(state="normal")
+
+            box.delete("1.0", "end")
+
+            box.insert("1.0", message)
+
+            box.configure(state="disabled")
 
         # --------------------------------------------------
         # SELECT FOLDER
@@ -1000,16 +1271,16 @@ class SafeSpaceApp(ctk.CTk):
                     text_color=CYAN
                 )
 
-                result_box.configure(state="normal")
-                result_box.delete("1.0", "end")
-
-                result_box.insert(
-                    "1.0",
-                    "Folder selected successfully.\n\n"
-                    "Click RUN FOLDER ANALYSIS to continue."
+                status_label.configure(
+                    text="● FOLDER SELECTED — READY TO SCAN",
+                    text_color=ORANGE
                 )
 
-                result_box.configure(state="disabled")
+                update_textbox(
+                    result_box,
+                    "Folder selected successfully.\n\n"
+                    "Click RUN FOLDER ANALYSIS to begin."
+                )
 
         # --------------------------------------------------
         # RUN FOLDER ANALYSIS
@@ -1021,26 +1292,29 @@ class SafeSpaceApp(ctk.CTk):
 
             if not folder_path:
 
-                result_box.configure(state="normal")
-                result_box.delete("1.0", "end")
-
-                result_box.insert(
-                    "1.0",
-                    "Please select a folder first."
+                status_label.configure(
+                    text="● PLEASE SELECT A FOLDER FIRST",
+                    text_color=RED
                 )
 
-                result_box.configure(state="disabled")
+                update_textbox(
+                    result_box,
+                    "Please select a folder before running analysis."
+                )
+
                 return
 
-            result_box.configure(state="normal")
-            result_box.delete("1.0", "end")
+            status_label.configure(
+                text="● SCANNING FOLDER...",
+                text_color=ORANGE
+            )
 
-            result_box.insert(
-                "1.0",
+            update_textbox(
+                result_box,
                 "Analyzing selected folder...\nPlease wait."
             )
 
-            result_box.configure(state="disabled")
+            self.update_idletasks()
 
             project_path = os.path.dirname(
                 os.path.dirname(os.path.abspath(__file__))
@@ -1060,64 +1334,268 @@ class SafeSpaceApp(ctk.CTk):
                     timeout=120
                 )
 
-                result_box.configure(state="normal")
-                result_box.delete("1.0", "end")
+                output = result.stdout
 
-                if result.returncode == 0:
+                if result.returncode != 0:
 
-                    result_box.insert(
-                        "1.0",
-                        result.stdout
+                    status_label.configure(
+                        text="● ANALYSIS FAILED",
+                        text_color=RED
                     )
 
-                    if result.stderr:
-                        result_box.insert(
-                            "end",
-                            "\nWarnings:\n" + result.stderr
+                    update_textbox(
+                        result_box,
+                        "Folder analysis failed.\n\n"
+                        + result.stderr
+                        + output
+                    )
+
+                    return
+
+                # ------------------------------------------
+                # PARSE DIRECTORY INFORMATION
+                # ------------------------------------------
+
+                total_files = re.search(
+                    r"Total Files:\s*(\d+)",
+                    output
+                )
+
+                total_folders = re.search(
+                    r"Total Subfolders:\s*(\d+)",
+                    output
+                )
+
+                total_size = re.search(
+                    r"Total Size:\s*([\d.]+)\s*MB",
+                    output
+                )
+
+                files_count = (
+                    total_files.group(1)
+                    if total_files else "0"
+                )
+
+                folders_count = (
+                    total_folders.group(1)
+                    if total_folders else "0"
+                )
+
+                size_count = (
+                    total_size.group(1) + " MB"
+                    if total_size else "0 MB"
+                )
+
+                files_value.configure(
+                    text=files_count
+                )
+
+                folders_value.configure(
+                    text=folders_count
+                )
+
+                size_value.configure(
+                    text=size_count
+                )
+
+                # ------------------------------------------
+                # PARSE FILE TYPES
+                # ------------------------------------------
+
+                file_types = re.findall(
+                    r"FILE_TYPE\|([^|]+)\|(\d+)",
+                    output
+                )
+
+                labels = []
+                values = []
+
+                for name, count in file_types:
+
+                    labels.append(name)
+
+                    values.append(int(count))
+
+                # ------------------------------------------
+                # UPDATE PIE CHART
+                # ------------------------------------------
+
+                ax.clear()
+
+                ax.set_facecolor(CARD_ALT)
+
+                positive_labels = []
+                positive_values = []
+
+                for name, count in zip(labels, values):
+
+                    if count > 0:
+                        positive_labels.append(name)
+                        positive_values.append(count)
+
+                if positive_values:
+
+                    wedges, texts, autotexts = ax.pie(
+                        positive_values,
+                        autopct=lambda percentage:
+                            f"{percentage:.1f}%"
+                            if percentage >= 3 else "",
+                        startangle=90,
+                        pctdistance=0.72,
+                        radius=0.85,
+                        textprops={
+                            "color": "#FFFFFF",
+                            "fontsize": 9
+                        },
+                        wedgeprops={
+                            "linewidth": 1,
+                            "edgecolor": CARD_ALT
+                        }
+                    )
+
+                    total_type_files = sum(positive_values)
+
+                    legend_labels = [
+                      f"{name} ({count}) - {count / total_type_files * 100:.1f}%"
+                      for name, count in zip(
+                      positive_labels,
+                      positive_values
+                   )]
+                    ax.legend(
+                    wedges,
+                    legend_labels,
+                        title="File Categories",
+                        loc="center left",
+                        bbox_to_anchor=(1.0, 0.5),
+                        fontsize=8,
+                        title_fontsize=9,
+                        labelcolor=TEXT,
+                        facecolor=CARD_ALT,
+                        edgecolor=BORDER
+                    )
+
+                    figure.subplots_adjust(
+                        left=0.02,
+                        right=0.62,
+                        top=0.95,
+                        bottom=0.05
+                    )
+
+                    ax.axis("equal")
+
+                else:
+
+                    ax.text(
+                        0.5,
+                        0.5,
+                        "No files found",
+                        ha="center",
+                        va="center",
+                        color=MUTED
+                    )
+
+                    ax.axis("off")
+
+                chart_canvas.draw()
+
+
+                # ------------------------------------------
+                # PARSE FIVE LARGEST FILES
+                # ------------------------------------------
+
+                largest_files = re.findall(
+                    r"\d+\.\s+([\d.]+)\s+MB\s+-\s+(.+)",
+                    output
+                )
+
+                largest_text = ""
+
+                if largest_files:
+
+                    for index, (size, path) in enumerate(
+                        largest_files,
+                        start=1
+                    ):
+
+                        filename = os.path.basename(
+                            path.strip()
+                        )
+
+                        largest_text += (
+                            f"{index}. {filename}\n"
+                            f"   Size: {size} MB\n"
+                            f"   Path: {path.strip()}\n\n"
                         )
 
                 else:
 
-                    result_box.insert(
-                        "1.0",
-                        "Folder analysis failed.\n\n"
+                    largest_text = "No large files found."
+
+                update_textbox(
+                    largest_box,
+                    largest_text
+                )
+
+                # ------------------------------------------
+                # UPDATE TERMINAL OUTPUT
+                # ------------------------------------------
+
+                if result.stderr:
+
+                    output += (
+                        "\nWarnings:\n"
                         + result.stderr
-                        + result.stdout
                     )
 
-                result_box.configure(state="disabled")
+                update_textbox(
+                    result_box,
+                    output
+                )
+
+                status_label.configure(
+                    text="● ANALYSIS COMPLETED SUCCESSFULLY",
+                    text_color=GREEN
+                )
 
             except subprocess.TimeoutExpired:
 
-                result_box.configure(state="normal")
-                result_box.delete("1.0", "end")
+                status_label.configure(
+                    text="● SCAN TIMED OUT",
+                    text_color=RED
+                )
 
-                result_box.insert(
-                    "1.0",
+                update_textbox(
+                    result_box,
                     "Error: Folder analysis took too long."
                 )
 
-                result_box.configure(state="disabled")
-
             except Exception as error:
 
-                result_box.configure(state="normal")
-                result_box.delete("1.0", "end")
-
-                result_box.insert(
-                    "1.0",
-                    f"Error: {error}"
+                status_label.configure(
+                    text="● ANALYSIS ERROR",
+                    text_color=RED
                 )
 
-                result_box.configure(state="disabled")
+                update_textbox(
+                    result_box,
+                    f"Error: {error}"
+                )
 
         # --------------------------------------------------
         # BUTTONS
         # --------------------------------------------------
 
+        button_frame = ctk.CTkFrame(
+            content,
+            fg_color="transparent"
+        )
+
+        button_frame.pack(pady=15)
+
         ctk.CTkButton(
-            panel,
+            button_frame,
             text="SELECT FOLDER",
+            width=180,
             height=45,
             corner_radius=14,
             fg_color="#26374C",
@@ -1125,22 +1603,23 @@ class SafeSpaceApp(ctk.CTk):
             text_color=CYAN,
             font=(FONT, 12, "bold"),
             command=select_folder
-        ).pack(pady=8)
+        ).pack(side="left", padx=8)
 
         ctk.CTkButton(
-            panel,
+            button_frame,
             text="RUN FOLDER ANALYSIS",
-            height=48,
+            width=220,
+            height=45,
             corner_radius=14,
             fg_color=BLUE,
             hover_color="#4779D8",
             text_color="#FFFFFF",
-            font=(FONT, 13, "bold"),
+            font=(FONT, 12, "bold"),
             command=run_analysis
-        ).pack(pady=8)
+        ).pack(side="left", padx=8)
 
         ctk.CTkButton(
-            panel,
+            content,
             text="←  BACK TO DASHBOARD",
             height=42,
             corner_radius=14,
@@ -1149,7 +1628,7 @@ class SafeSpaceApp(ctk.CTk):
             text_color=TEXT,
             font=(FONT, 12, "bold"),
             command=lambda: self.open_page("Dashboard")
-        ).pack(pady=(10, 25))
+        ).pack(pady=(5, 25))
 
 
     # ==========================================================
