@@ -9,6 +9,9 @@ import queue
 from datetime import datetime
 from tkinter import filedialog, messagebox
 from PIL import Image
+import re
+from matplotlib.figure import Figure
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
 # ==========================================================
 # SAFESPACE - ROUNDED CYBERSECURITY INTERFACE
@@ -1147,6 +1150,8 @@ class SafeSpaceApp(ctk.CTk):
             font=(FONT, 12, "bold"),
             command=lambda: self.open_page("Dashboard")
         ).pack(pady=(10, 25))
+
+
     # ==========================================================
     # STORAGE ANALYZER
     # ==========================================================
@@ -1170,14 +1175,14 @@ class SafeSpaceApp(ctk.CTk):
             text="SYSTEM STORAGE ANALYSIS",
             font=FONT_TECH,
             text_color=CYAN
-        ).pack(pady=(30, 8))
+        ).pack(pady=(25, 5))
 
         ctk.CTkLabel(
             panel,
             text="Storage Analyzer",
             font=(FONT, 27, "bold"),
             text_color=TEXT
-        ).pack(pady=8)
+        ).pack(pady=5)
 
         ctk.CTkLabel(
             panel,
@@ -1186,10 +1191,83 @@ class SafeSpaceApp(ctk.CTk):
             text_color=MUTED
         ).pack(pady=5)
 
+        # --------------------------------------------------
+        # STORAGE CHART AREA
+        # --------------------------------------------------
+
+        chart_frame = ctk.CTkFrame(
+            panel,
+            fg_color=BG,
+            corner_radius=16,
+            border_width=1,
+            border_color=BORDER
+        )
+
+        chart_frame.pack(
+            fill="x",
+            padx=35,
+            pady=15
+        )
+
+        chart_title = ctk.CTkLabel(
+            chart_frame,
+            text="STORAGE DISTRIBUTION",
+            font=FONT_TECH,
+            text_color=CYAN
+        )
+
+        chart_title.pack(pady=(15, 5))
+
+        figure = Figure(
+            figsize=(5, 2.7),
+            dpi=100,
+            facecolor=BG
+        )
+
+        ax = figure.add_subplot(111)
+        ax.set_facecolor(BG)
+
+        ax.text(
+            0.5,
+            0.5,
+            "Run analysis to view storage chart",
+            color=MUTED,
+            ha="center",
+            va="center",
+            fontsize=11,
+            transform=ax.transAxes
+        )
+
+        ax.axis("off")
+
+        chart_canvas = FigureCanvasTkAgg(
+            figure,
+            master=chart_frame
+        )
+
+        chart_canvas.draw()
+
+        chart_canvas.get_tk_widget().pack(
+            pady=5
+        )
+
+        storage_summary = ctk.CTkLabel(
+            chart_frame,
+            text="Used: -- GB       Available: -- GB",
+            font=(MONO, 12),
+            text_color=TEXT
+        )
+
+        storage_summary.pack(pady=(5, 15))
+
+        # --------------------------------------------------
+        # RESULT BOX
+        # --------------------------------------------------
+
         result_box = ctk.CTkTextbox(
             panel,
             width=700,
-            height=250,
+            height=200,
             corner_radius=16,
             fg_color=BG,
             text_color=CYAN,
@@ -1198,7 +1276,11 @@ class SafeSpaceApp(ctk.CTk):
             border_color=BORDER
         )
 
-        result_box.pack(fill="x", padx=35, pady=25)
+        result_box.pack(
+            fill="x",
+            padx=35,
+            pady=10
+        )
 
         result_box.insert(
             "1.0",
@@ -1206,6 +1288,70 @@ class SafeSpaceApp(ctk.CTk):
         )
 
         result_box.configure(state="disabled")
+
+        # --------------------------------------------------
+        # UPDATE PIE CHART
+        # --------------------------------------------------
+
+        def update_chart(used, available):
+
+            ax.clear()
+            ax.set_facecolor(BG)
+
+            total = used + available
+
+            if total <= 0:
+                ax.text(
+                    0.5,
+                    0.5,
+                    "No storage data available",
+                    color=MUTED,
+                    ha="center",
+                    va="center",
+                    transform=ax.transAxes
+                )
+
+                ax.axis("off")
+                chart_canvas.draw()
+                return
+
+            ax.pie(
+                [used, available],
+                labels=["Used Storage", "Available Storage"],
+                autopct="%1.1f%%",
+                startangle=90,
+                colors=["#5B91FF", "#42D5E8"],
+                textprops={
+                    "color": "#FFFFFF",
+                    "fontsize": 10,
+                    "weight": "bold"
+                },
+                wedgeprops={
+                    "edgecolor": "#171F2D",
+                    "linewidth": 3
+                },
+                pctdistance=0.68,
+                labeldistance=1.12
+            )
+
+            ax.set_title(
+                "System Storage Usage",
+                color=TEXT,
+                fontsize=12,
+                pad=12
+            )
+
+            ax.axis("equal")
+
+            figure.tight_layout()
+            chart_canvas.draw()
+
+            storage_summary.configure(
+                text=(
+                    f"Used: {used:.2f} GB"
+                    f"       Available: {available:.2f} GB"
+                )
+            )
 
         # --------------------------------------------------
         # RUN STORAGE ANALYSIS
@@ -1253,6 +1399,31 @@ class SafeSpaceApp(ctk.CTk):
                             "\nWarnings:\n" + result.stderr
                         )
 
+                    used_match = re.search(
+                        r"Used Storage:\s*([\d.]+)\s*GB",
+                        result.stdout
+                    )
+
+                    available_match = re.search(
+                        r"Available Storage:\s*([\d.]+)\s*GB",
+                        result.stdout
+                    )
+
+                    if used_match and available_match:
+
+                        used = float(used_match.group(1))
+                        available = float(
+                            available_match.group(1)
+                        )
+
+                        update_chart(used, available)
+
+                    else:
+
+                        storage_summary.configure(
+                            text="Could not read storage values."
+                        )
+
                 else:
 
                     result_box.insert(
@@ -1294,7 +1465,7 @@ class SafeSpaceApp(ctk.CTk):
 
         ctk.CTkButton(
             panel,
-            text="RUN STORAGE ANALYSIS",
+            text="⟳  REFRESH STORAGE ANALYSIS",
             height=48,
             corner_radius=14,
             fg_color=BLUE,
@@ -1314,7 +1485,7 @@ class SafeSpaceApp(ctk.CTk):
             text_color=TEXT,
             font=(FONT, 12, "bold"),
             command=lambda: self.open_page("Dashboard")
-        ).pack(pady=(10, 25))
+        ).pack(pady=(5, 20))
 
     # ==========================================================
     # DUPLICATE DETECTOR
