@@ -129,6 +129,7 @@ def run_analysis():
         ) / len(growth_values)
 
         anomalies = []
+        observations = []
 
         for index, record in enumerate(records):
 
@@ -164,6 +165,13 @@ def run_analysis():
                 explanation
             ))
 
+            observations.append({
+                "record_id": record_id,
+                "usage": round(percentage, 2),
+                "date": recorded_at,
+                "is_anomaly": bool(is_anomaly)
+            })
+
             if is_anomaly:
 
                 anomalies.append({
@@ -193,6 +201,7 @@ def run_analysis():
             ),
             "latest_usage": round(latest[2], 2),
             "latest_date": latest[3],
+            "observations": observations,
             "anomalies": anomalies[-10:][::-1]
         }
 

@@ -7177,6 +7177,77 @@ class SafeSpaceApp(ctk.CTk):
             pady=(3, 12)
         )
 
+        # STORAGE ANOMALY GRAPH
+
+        graph_panel = ctk.CTkFrame(
+            panel,
+            fg_color=CARD_ALT,
+            corner_radius=15,
+            border_width=1,
+            border_color=BORDER
+        )
+
+        graph_panel.pack(
+            fill="x",
+            padx=22,
+            pady=10
+        )
+
+        ctk.CTkLabel(
+            graph_panel,
+            text="STORAGE BEHAVIOUR ANALYTICS",
+            font=(FONT, 12, "bold"),
+            text_color=CYAN
+        ).pack(anchor="w", padx=15, pady=(12, 3))
+
+        ctk.CTkLabel(
+            graph_panel,
+            text="Blue line: storage usage   |   Green: normal   |   Red: anomaly",
+            font=FONT_SMALL,
+            text_color=MUTED
+        ).pack(anchor="w", padx=15, pady=(0, 5))
+
+        graph_figure = Figure(
+            figsize=(8, 2.5),
+            dpi=100
+        )
+
+        graph_figure.patch.set_facecolor(CARD_ALT)
+
+        graph_axis = graph_figure.add_subplot(111)
+        graph_axis.set_facecolor(CARD_ALT)
+
+        graph_axis.set_ylabel(
+            "Usage (%)",
+            color=TEXT,
+            fontsize=9
+        )
+
+        graph_axis.tick_params(
+            axis="both",
+            colors=MUTED,
+            labelsize=8
+        )
+
+        for spine in graph_axis.spines.values():
+            spine.set_color(BORDER)
+
+        graph_axis.grid(
+            True,
+            alpha=0.2
+        )
+
+        graph_canvas = FigureCanvasTkAgg(
+            graph_figure,
+            master=graph_panel
+        )
+
+        graph_canvas.get_tk_widget().pack(
+            fill="x",
+            padx=10,
+            pady=(0, 10)
+        )
+
         # ANOMALY RESULTS
 
         ctk.CTkLabel(
@@ -7201,16 +7272,14 @@ class SafeSpaceApp(ctk.CTk):
             pady=(0, 8)
         )
 
-        results_box = ctk.CTkScrollableFrame(
+        results_box = ctk.CTkFrame(
             panel,
             fg_color=CARD_ALT,
-            corner_radius=15,
-            height=260
+            corner_radius=15
         )
 
         results_box.pack(
-            fill="both",
-            expand=True,
+            fill="x",
             padx=22,
             pady=5
         )
@@ -7299,7 +7368,8 @@ class SafeSpaceApp(ctk.CTk):
                 )
 
                 model_value.configure(
-                    text="IF"
+                    text="Isolation\\nForest",
+                    font=(FONT, 12, "bold")
                 )
 
                 # UPDATE LATEST STATUS
@@ -7317,6 +7387,115 @@ class SafeSpaceApp(ctk.CTk):
                         text="✓  " + data["latest_status"],
                         text_color=GREEN
                     )
+
+                # DRAW ACTUAL ML PREDICTIONS
+
+                observations = data["observations"]
+
+                graph_axis.clear()
+                graph_axis.set_facecolor(CARD_ALT)
+
+                graph_axis.set_title(
+                    "Historical Storage Usage",
+                    color=TEXT,
+                    fontsize=10
+                )
+
+                graph_axis.set_ylabel(
+                    "Usage (%)",
+                    color=TEXT,
+                    fontsize=9
+                )
+
+                graph_axis.set_xlabel(
+                    "Historical readings",
+                    color=MUTED,
+                    fontsize=8
+                )
+
+                x_values = list(range(len(observations)))
+
+                y_values = [
+                    item["usage"] for item in observations
+                ]
+
+                normal_x = [
+                    x_values[i]
+                    for i, item in enumerate(observations)
+                    if not item["is_anomaly"]
+                ]
+
+                normal_y = [
+                    item["usage"]
+                    for item in observations
+                    if not item["is_anomaly"]
+                ]
+
+                anomaly_x = [
+                    x_values[i]
+                    for i, item in enumerate(observations)
+                    if item["is_anomaly"]
+                ]
+
+                anomaly_y = [
+                    item["usage"]
+                    for item in observations
+                    if item["is_anomaly"]
+                ]
+
+                graph_axis.plot(
+                    x_values,
+                    y_values,
+                    color=BLUE,
+                    linewidth=1.5,
+                    alpha=0.8
+                )
+
+                graph_axis.scatter(
+                    normal_x,
+                    normal_y,
+                    color=GREEN,
+                    s=32,
+                    label="Normal",
+                    zorder=3
+                )
+
+                graph_axis.scatter(
+                    anomaly_x,
+                    anomaly_y,
+                    color=RED,
+                    s=55,
+                    marker="X",
+                    label="Anomaly",
+                    zorder=4
+                )
+
+                graph_axis.legend(
+                    facecolor=CARD,
+                    labelcolor=TEXT,
+                    fontsize=8
+                )
+
+                graph_axis.tick_params(
+                    axis="both",
+                    colors=MUTED,
+                    labelsize=8
+                )
+
+                for spine in graph_axis.spines.values():
+                    spine.set_color(BORDER)
+
+                graph_axis.grid(
+                    True,
+                    alpha=0.2
+                )
+
+                graph_axis.set_xticks(
+                    x_values[::max(1, len(x_values) // 8)]
+                )
+
+                graph_figure.tight_layout()
+                graph_canvas.draw()
 
                 # DISPLAY ANOMALIES
 
