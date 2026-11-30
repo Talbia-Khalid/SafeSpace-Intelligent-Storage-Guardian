@@ -5759,65 +5759,355 @@ class SafeSpaceApp(ctk.CTk):
     # ==========================================================
     # STORAGE REPORTS
     # ==========================================================
-
     def show_storage_reports(self):
 
         self.clear_content()
 
         panel = ctk.CTkFrame(
-            self.content, fg_color=CARD, corner_radius=22,
-            border_width=1, border_color=BORDER
+            self.content,
+            fg_color=CARD,
+            corner_radius=22,
+            border_width=1,
+            border_color=BORDER
         )
         panel.pack(fill="both", expand=True, padx=5, pady=10)
 
-        ctk.CTkLabel(
-            panel, text="SYSTEM STORAGE DOCUMENTATION",
-            font=FONT_TECH, text_color=CYAN
-        ).pack(pady=(25, 5))
-
-        ctk.CTkLabel(
-            panel, text="Storage Reports",
-            font=(FONT, 27, "bold"), text_color=TEXT
-        ).pack(pady=5)
+        # --------------------------------------------------
+        # HEADER
+        # --------------------------------------------------
 
         ctk.CTkLabel(
             panel,
-            text="Generate a detailed storage report for a selected folder.",
-            font=FONT_BODY, text_color=MUTED
-        ).pack(pady=5)
+            text="SYSTEM STORAGE INTELLIGENCE",
+            font=FONT_TECH,
+            text_color=CYAN
+        ).pack(pady=(18, 3))
 
-        result_box = ctk.CTkTextbox(
-            panel, height=260, corner_radius=15,
-            fg_color=BG, text_color=CYAN,
-            font=(MONO, 12), border_width=1,
-            border_color=BORDER
-        )
-        result_box.pack(fill="x", padx=25, pady=20)
+        ctk.CTkLabel(
+            panel,
+            text="Storage Reports",
+            font=(FONT, 25, "bold"),
+            text_color=TEXT
+        ).pack(pady=3)
 
-        project_path = os.path.dirname(
-            os.path.dirname(os.path.abspath(__file__))
+        ctk.CTkLabel(
+            panel,
+            text="Understand your folder and system storage at a glance.",
+            font=FONT_BODY,
+            text_color=MUTED
+        ).pack(pady=(0, 8))
+
+        # --------------------------------------------------
+        # SELECTED FOLDER
+        # --------------------------------------------------
+
+        selected_folder = {"path": ""}
+
+        folder_label = ctk.CTkLabel(
+            panel,
+            text="NO FOLDER SELECTED",
+            font=FONT_TECH,
+            text_color=CYAN,
+            wraplength=750
         )
+        folder_label.pack(pady=5)
+
+        status_label = ctk.CTkLabel(
+            panel,
+            text="READY TO GENERATE REPORT",
+            font=FONT_TECH,
+            text_color=GREEN
+        )
+        status_label.pack(pady=3)
+
+        # --------------------------------------------------
+        # REPORT DATA
+        # --------------------------------------------------
+
+        report_data = {
+            "total_files": "—",
+            "folder_size": "—",
+            "storage_usage": "—",
+            "available": "—",
+            "full": "",
+            "folder": "",
+            "system": ""
+        }
 
         self.last_report_path = None
 
-        def show_result(message):
+        # --------------------------------------------------
+        # SUMMARY CARDS
+        # --------------------------------------------------
+
+        stats_frame = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
+        )
+        stats_frame.pack(fill="x", padx=20, pady=8)
+
+        stats_frame.grid_columnconfigure(
+            (0, 1, 2, 3),
+            weight=1
+        )
+
+        stat_labels = {}
+
+        stat_details = [
+            ("total_files", "TOTAL FILES", BLUE),
+            ("folder_size", "FOLDER SIZE", PURPLE),
+            ("storage_usage", "STORAGE USED", ORANGE),
+            ("available", "AVAILABLE SPACE", GREEN)
+        ]
+
+        for column, (key, title, color) in enumerate(stat_details):
+
+            card = ctk.CTkFrame(
+                stats_frame,
+                fg_color=CARD_ALT,
+                corner_radius=14,
+                border_width=1,
+                border_color=BORDER
+            )
+
+            card.grid(
+                row=0,
+                column=column,
+                padx=5,
+                sticky="nsew"
+            )
+
+            ctk.CTkLabel(
+                card,
+                text=title,
+                font=(FONT, 10, "bold"),
+                text_color=color
+            ).pack(pady=(10, 3))
+
+            value = ctk.CTkLabel(
+                card,
+                text="—",
+                font=(FONT, 20, "bold"),
+                text_color=TEXT
+            )
+            value.pack(pady=(2, 10))
+
+            stat_labels[key] = value
+
+        # --------------------------------------------------
+        # STORAGE USAGE BAR
+        # --------------------------------------------------
+
+        usage_frame = ctk.CTkFrame(
+            panel,
+            fg_color=CARD_ALT,
+            corner_radius=13,
+            border_width=1,
+            border_color=BORDER
+        )
+        usage_frame.pack(fill="x", padx=25, pady=5)
+
+        usage_header = ctk.CTkFrame(
+            usage_frame,
+            fg_color="transparent"
+        )
+        usage_header.pack(fill="x", padx=15, pady=(8, 3))
+
+        ctk.CTkLabel(
+            usage_header,
+            text="SYSTEM STORAGE USAGE",
+            font=FONT_TECH,
+            text_color=CYAN
+        ).pack(side="left")
+
+        usage_percent_label = ctk.CTkLabel(
+            usage_header,
+            text="—",
+            font=FONT_TECH,
+            text_color=ORANGE
+        )
+        usage_percent_label.pack(side="right")
+
+        usage_bar = ctk.CTkProgressBar(
+            usage_frame,
+            height=12,
+            corner_radius=8,
+            progress_color=CYAN,
+            fg_color=BG
+        )
+        usage_bar.pack(fill="x", padx=15, pady=(3, 12))
+        usage_bar.set(0)
+
+        # --------------------------------------------------
+        # REPORT PREVIEW
+        # --------------------------------------------------
+
+        preview_header = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
+        )
+        preview_header.pack(fill="x", padx=25, pady=(8, 3))
+
+        ctk.CTkLabel(
+            preview_header,
+            text="REPORT PREVIEW",
+            font=FONT_TECH,
+            text_color=CYAN
+        ).pack(side="left")
+
+        preview_status = ctk.CTkLabel(
+            preview_header,
+            text="NO REPORT GENERATED",
+            font=FONT_TECH,
+            text_color=MUTED
+        )
+        preview_status.pack(side="right")
+
+        # --------------------------------------------------
+        # REPORT FILTER BUTTONS
+        # --------------------------------------------------
+
+        filter_frame = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
+        )
+        filter_frame.pack(fill="x", padx=25, pady=5)
+
+        result_box = ctk.CTkTextbox(
+            panel,
+            height=190,
+            corner_radius=14,
+            fg_color=BG,
+            text_color=CYAN,
+            font=(MONO, 11),
+            border_width=1,
+            border_color=BORDER
+        )
+        result_box.pack(
+            fill="both",
+            expand=True,
+            padx=25,
+            pady=5
+        )
+
+        result_box.insert(
+            "1.0",
+            "Your storage report will appear here.\n\n"
+            "1. Select a folder.\n"
+            "2. Generate the report.\n"
+            "3. Explore the report sections."
+        )
+        result_box.configure(state="disabled")
+
+        def show_preview(content):
+
             result_box.configure(state="normal")
             result_box.delete("1.0", "end")
-            result_box.insert("1.0", message)
+            result_box.insert("1.0", content)
             result_box.configure(state="disabled")
 
-        def generate_report():
+        def show_section(section):
+
+            content = report_data.get(section, "")
+
+            if content:
+                show_preview(content)
+            else:
+                show_preview(
+                    "This report section is not available yet.\n\n"
+                    "Generate a storage report first."
+                )
+
+        def create_filter_button(title, section, color):
+
+            ctk.CTkButton(
+                filter_frame,
+                text=title,
+                height=32,
+                corner_radius=9,
+                fg_color=CARD_ALT,
+                hover_color=BORDER,
+                text_color=color,
+                font=(FONT, 10, "bold"),
+                command=lambda: show_section(section)
+            ).pack(side="left", padx=4)
+
+        create_filter_button(
+            "FULL REPORT", "full", CYAN
+        )
+
+        create_filter_button(
+            "FOLDER ANALYSIS", "folder", PURPLE
+        )
+
+        create_filter_button(
+            "SYSTEM STORAGE", "system", GREEN
+        )
+
+        # --------------------------------------------------
+        # SELECT FOLDER
+        # --------------------------------------------------
+
+        def choose_folder():
 
             folder = filedialog.askdirectory(
-                title="Select folder for storage report"
+                title="Select Folder for Storage Report"
             )
 
             if not folder:
                 return
 
-            show_result("Generating storage report...\nPlease wait.")
+            selected_folder["path"] = folder
+
+            folder_label.configure(
+                text="SELECTED: " + folder,
+                text_color=CYAN
+            )
+
+            status_label.configure(
+                text="FOLDER SELECTED — READY TO GENERATE",
+                text_color=GREEN
+            )
+
+        # --------------------------------------------------
+        # GENERATE REPORT
+        # --------------------------------------------------
+
+        def generate_report():
+
+            folder = selected_folder["path"]
+
+            if not folder:
+
+                messagebox.showwarning(
+                    "Select Folder",
+                    "Please select a folder first."
+                )
+                return
+
+            status_label.configure(
+                text="GENERATING STORAGE REPORT...",
+                text_color=ORANGE
+            )
+
+            preview_status.configure(
+                text="GENERATING...",
+                text_color=ORANGE
+            )
+
+            show_preview(
+                "SafeSpace is analyzing your selected folder...\n\n"
+                "Collecting folder information...\n"
+                "Checking system storage...\n"
+                "Preparing your report..."
+            )
+
+            project_path = os.path.dirname(
+                os.path.dirname(os.path.abspath(__file__))
+            )
 
             try:
+
                 result = subprocess.run(
                     [
                         "./backend/safespace",
@@ -5830,35 +6120,214 @@ class SafeSpaceApp(ctk.CTk):
                     timeout=120
                 )
 
-                output = result.stdout + result.stderr
-                show_result(output)
+                if result.returncode != 0:
 
-                if result.returncode == 0:
-                    for line in result.stdout.splitlines():
-                        if "Report saved at:" in line:
-                            report_path = line.split(
-                                "Report saved at:", 1
-                            )[1].strip()
+                    status_label.configure(
+                        text="REPORT GENERATION FAILED",
+                        text_color=RED
+                    )
 
-                            if not os.path.isabs(report_path):
-                                report_path = os.path.join(
-                                    project_path, report_path
-                                )
+                    show_preview(
+                        result.stderr + "\n" + result.stdout
+                    )
+                    return
 
-                            self.last_report_path = report_path
-                            break
+                # FIND GENERATED REPORT PATH
+
+                report_path = None
+
+                for line in result.stdout.splitlines():
+
+                    if "Report saved at:" in line:
+
+                        report_path = line.split(
+                            "Report saved at:", 1
+                        )[1].strip()
+
+                        break
+
+                if not report_path:
+
+                    show_preview(
+                        "Report was generated, but its saved path "
+                        "could not be found.\n\n"
+                        + result.stdout
+                    )
+                    return
+
+                if not os.path.isabs(report_path):
+
+                    report_path = os.path.join(
+                        project_path,
+                        report_path
+                    )
+
+                self.last_report_path = report_path
+
+                # READ GENERATED REPORT
+
+                if not os.path.isfile(report_path):
+
+                    show_preview(
+                        "Report file could not be found:\n\n"
+                        + report_path
+                    )
+                    return
+
+                with open(
+                    report_path,
+                    "r",
+                    encoding="utf-8",
+                    errors="replace"
+                ) as report_file:
+
+                    report_text = report_file.read()
+
+                report_data["full"] = report_text
+
+                # EXTRACT REPORT SECTIONS
+
+                lines = report_text.splitlines()
+
+                folder_lines = []
+                system_lines = []
+
+                current_section = ""
+
+                for line in lines:
+
+                    if "FOLDER ANALYSIS" in line:
+                        current_section = "folder"
+
+                    elif "SYSTEM STORAGE" in line:
+                        current_section = "system"
+
+                    elif "Report generated by" in line:
+                        current_section = ""
+
+                    if current_section == "folder":
+                        folder_lines.append(line)
+
+                    elif current_section == "system":
+                        system_lines.append(line)
+
+                report_data["folder"] = "\n".join(folder_lines)
+                report_data["system"] = "\n".join(system_lines)
+
+                # EXTRACT VALUES
+
+                def get_value(label):
+
+                    for line in lines:
+
+                        if line.strip().startswith(label):
+
+                            return line.split(":", 1)[1].strip()
+
+                    return "—"
+
+                total_files = get_value("Total Files")
+                folder_size = get_value("Folder Size")
+                storage_usage = get_value("Storage Usage")
+                available = get_value("Available Storage")
+
+                report_data["total_files"] = total_files
+                report_data["folder_size"] = folder_size
+                report_data["storage_usage"] = storage_usage
+                report_data["available"] = available
+
+                # UPDATE SUMMARY CARDS
+
+                for key in report_data:
+
+                    if key in stat_labels:
+
+                        stat_labels[key].configure(
+                            text=report_data[key]
+                        )
+
+                # UPDATE STORAGE BAR
+
+                try:
+
+                    percentage = float(
+                        storage_usage.replace("%", "").strip()
+                    )
+
+                    usage_bar.set(
+                        max(0, min(percentage / 100, 1))
+                    )
+
+                    usage_percent_label.configure(
+                        text=f"{percentage:.2f}%"
+                    )
+
+                    if percentage >= 85:
+                        usage_bar.configure(
+                            progress_color=RED
+                        )
+
+                    elif percentage >= 70:
+                        usage_bar.configure(
+                            progress_color=ORANGE
+                        )
+
+                    else:
+                        usage_bar.configure(
+                            progress_color=GREEN
+                        )
+
+                except ValueError:
+
+                    usage_bar.set(0)
+                    usage_percent_label.configure(text="—")
+
+                # DISPLAY FULL REPORT
+
+                show_preview(report_text)
+
+                status_label.configure(
+                    text="REPORT GENERATED SUCCESSFULLY",
+                    text_color=GREEN
+                )
+
+                preview_status.configure(
+                    text="LATEST REPORT READY",
+                    text_color=GREEN
+                )
 
             except subprocess.TimeoutExpired:
-                show_result("Report generation took too long.")
+
+                status_label.configure(
+                    text="REPORT GENERATION TIMED OUT",
+                    text_color=RED
+                )
+
+                show_preview(
+                    "Report generation took too long."
+                )
 
             except Exception as error:
-                show_result("Report error:\n" + str(error))
+
+                status_label.configure(
+                    text="REPORT ERROR",
+                    text_color=RED
+                )
+
+                show_preview(
+                    "Report error:\n" + str(error)
+                )
+
+        # --------------------------------------------------
+        # OPEN LATEST REPORT
+        # --------------------------------------------------
 
         def open_report():
 
             report_path = self.last_report_path
 
             if not report_path or not os.path.isfile(report_path):
+
                 messagebox.showwarning(
                     "No Report",
                     "Generate a report first."
@@ -5866,39 +6335,73 @@ class SafeSpaceApp(ctk.CTk):
                 return
 
             try:
-                subprocess.Popen(["xdg-open", report_path])
 
-            except Exception as error:
-                messagebox.showerror(
-                    "Open Error", str(error)
+                subprocess.Popen(
+                    ["xdg-open", report_path]
                 )
 
-        buttons = ctk.CTkFrame(
-            panel, fg_color="transparent"
+            except Exception as error:
+
+                messagebox.showerror(
+                    "Open Error",
+                    str(error)
+                )
+
+        # --------------------------------------------------
+        # ACTION BUTTONS
+        # --------------------------------------------------
+
+        button_frame = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
         )
-        buttons.pack(pady=10)
+        button_frame.pack(pady=(8, 5))
 
         ctk.CTkButton(
-            buttons, text="GENERATE REPORT",
-            height=46, fg_color=CYAN,
+            button_frame,
+            text="SELECT FOLDER",
+            width=145,
+            height=40,
+            corner_radius=11,
+            fg_color=CARD_ALT,
+            hover_color=BORDER,
+            text_color=TEXT,
+            command=choose_folder
+        ).pack(side="left", padx=5)
+
+        ctk.CTkButton(
+            button_frame,
+            text="GENERATE REPORT",
+            width=175,
+            height=40,
+            corner_radius=11,
+            fg_color=CYAN,
             hover_color="#2AAEBD",
             text_color="#FFFFFF",
+            font=(FONT, 12, "bold"),
             command=generate_report
-        ).pack(side="left", padx=6)
+        ).pack(side="left", padx=5)
 
         ctk.CTkButton(
-            buttons, text="OPEN LATEST REPORT",
-            height=46, fg_color=CARD_ALT,
-            hover_color=BORDER,
+            button_frame,
+            text="OPEN REPORT FILE",
+            width=155,
+            height=40,
+            corner_radius=11,
+            fg_color=PURPLE,
+            hover_color="#8870DC",
+            text_color="#FFFFFF",
             command=open_report
-        ).pack(side="left", padx=6)
+        ).pack(side="left", padx=5)
 
         ctk.CTkButton(
-            panel, text="← BACK TO DASHBOARD",
-            height=40, fg_color=CARD_ALT,
+            panel,
+            text="← BACK TO DASHBOARD",
+            height=36,
+            fg_color=CARD_ALT,
             hover_color=BORDER,
             command=lambda: self.open_page("Dashboard")
-        ).pack(pady=(10, 20))
+        ).pack(pady=(5, 12))
 
 
     # ==========================================================
