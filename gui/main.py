@@ -6407,62 +6407,412 @@ class SafeSpaceApp(ctk.CTk):
     # ==========================================================
     # STORAGE HISTORY
     # ==========================================================
-
     def show_storage_history(self):
 
         self.clear_content()
 
         panel = ctk.CTkFrame(
-            self.content, fg_color=CARD, corner_radius=22,
-            border_width=1, border_color=BORDER
+            self.content,
+            fg_color=CARD,
+            corner_radius=22,
+            border_width=1,
+            border_color=BORDER
         )
+
         panel.pack(fill="both", expand=True, padx=5, pady=10)
 
-        ctk.CTkLabel(
-            panel, text="STORAGE GROWTH INTELLIGENCE",
-            font=FONT_TECH, text_color=BLUE
-        ).pack(pady=(25, 5))
-
-        ctk.CTkLabel(
-            panel, text="Storage History",
-            font=(FONT, 27, "bold"), text_color=TEXT
-        ).pack(pady=5)
+        # HEADER
 
         ctk.CTkLabel(
             panel,
-            text="Review saved storage readings and growth trends.",
-            font=FONT_BODY, text_color=MUTED
-        ).pack(pady=5)
+            text="STORAGE GROWTH INTELLIGENCE",
+            font=FONT_TECH,
+            text_color=BLUE
+        ).pack(pady=(20, 3))
 
-        result_box = ctk.CTkTextbox(
-            panel, height=230, corner_radius=15,
-            fg_color=BG, text_color=BLUE,
-            font=(MONO, 11), border_width=1,
+        ctk.CTkLabel(
+            panel,
+            text="Storage History",
+            font=(FONT, 27, "bold"),
+            text_color=TEXT
+        ).pack(pady=3)
+
+        ctk.CTkLabel(
+            panel,
+            text="Track storage usage and understand how your storage changes over time.",
+            font=FONT_BODY,
+            text_color=MUTED
+        ).pack(pady=3)
+
+        # SUMMARY CARDS
+
+        summary_frame = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
+        )
+
+        summary_frame.pack(fill="x", padx=20, pady=12)
+
+        summary_frame.grid_columnconfigure(
+            (0, 1, 2, 3), weight=1
+        )
+
+        def create_summary_card(title, color, column):
+
+            card = ctk.CTkFrame(
+                summary_frame,
+                fg_color=CARD_ALT,
+                corner_radius=14,
+                border_width=1,
+                border_color=BORDER
+            )
+
+            card.grid(
+                row=0,
+                column=column,
+                padx=5,
+                pady=5,
+                sticky="ew"
+            )
+
+            ctk.CTkLabel(
+                card,
+                text=title,
+                font=(FONT, 10, "bold"),
+                text_color=MUTED
+            ).pack(pady=(12, 5))
+
+            value = ctk.CTkLabel(
+                card,
+                text="--",
+                font=(FONT, 21, "bold"),
+                text_color=color
+            )
+
+            value.pack(pady=(3, 12))
+
+            return value
+
+        latest_storage = create_summary_card(
+            "USED STORAGE", BLUE, 0
+        )
+
+        latest_usage = create_summary_card(
+            "CURRENT USAGE", CYAN, 1
+        )
+
+        total_records = create_summary_card(
+            "RECORDS LOADED", PURPLE, 2
+        )
+
+        storage_change = create_summary_card(
+            "PERIOD CHANGE", ORANGE, 3
+        )
+
+        # GRAPH SECTION
+
+        graph_section = ctk.CTkFrame(
+            panel,
+            fg_color=CARD_ALT,
+            corner_radius=16,
+            border_width=1,
             border_color=BORDER
         )
-        result_box.pack(fill="x", padx=25, pady=15)
 
-        graph_label = ctk.CTkLabel(
-            panel, text="Storage growth graph will appear here.",
-            font=FONT_BODY, text_color=MUTED
+        graph_section.pack(
+            fill="x",
+            padx=25,
+            pady=10
         )
-        graph_label.pack(pady=10)
+
+        graph_header = ctk.CTkFrame(
+            graph_section,
+            fg_color="transparent"
+        )
+
+        graph_header.pack(
+            fill="x",
+            padx=15,
+            pady=(12, 5)
+        )
+
+        ctk.CTkLabel(
+            graph_header,
+            text="STORAGE GROWTH TREND",
+            font=FONT_TECH,
+            text_color=BLUE
+        ).pack(side="left")
+
+        metric_filter = ctk.CTkOptionMenu(
+            graph_header,
+            values=[
+                "Usage (%)",
+                "Used Storage (GB)"
+            ],
+            width=170,
+            height=32,
+            fg_color=BLUE,
+            button_color=BLUE,
+            button_hover_color="#4779D8",
+            font=FONT_BODY
+        )
+
+        metric_filter.pack(side="right")
+
+        graph_container = ctk.CTkFrame(
+            graph_section,
+            fg_color=BG,
+            corner_radius=12
+        )
+
+        graph_container.pack(
+            fill="x",
+            padx=12,
+            pady=(5, 15)
+        )
+
+        # HISTORY TABLE
+
+        ctk.CTkLabel(
+            panel,
+            text="STORAGE RECORDS",
+            font=FONT_TECH,
+            text_color=CYAN
+        ).pack(pady=(12, 5))
+
+        table_frame = ctk.CTkFrame(
+            panel,
+            fg_color=BG,
+            corner_radius=14,
+            border_width=1,
+            border_color=BORDER
+        )
+
+        table_frame.pack(
+            fill="x",
+            padx=25,
+            pady=5
+        )
+
+        # TABLE HEADERS
+
+        headers = [
+            ("RECORD ID", 1),
+            ("USED STORAGE", 2),
+            ("USAGE", 3),
+            ("DATE & TIME", 4)
+        ]
+
+        for column, (title, weight) in enumerate(headers):
+
+            table_frame.grid_columnconfigure(
+                column, weight=weight
+            )
+
+            ctk.CTkLabel(
+                table_frame,
+                text=title,
+                font=(FONT, 10, "bold"),
+                text_color=CYAN
+            ).grid(
+                row=0,
+                column=column,
+                padx=10,
+                pady=12,
+                sticky="w"
+            )
+
+        # STATUS
+
+        status_label = ctk.CTkLabel(
+            panel,
+            text="Loading storage history...",
+            font=FONT_TECH,
+            text_color=MUTED
+        )
+
+        status_label.pack(pady=5)
+
+        # BACKEND PATH
 
         project_path = os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))
         )
 
-        def show_result(message):
-            result_box.configure(state="normal")
-            result_box.delete("1.0", "end")
-            result_box.insert("1.0", message)
-            result_box.configure(state="disabled")
+        history_records = []
+
+        self.history_figure = Figure(
+            figsize=(9, 3.2),
+            dpi=100
+        )
+
+        self.history_canvas = FigureCanvasTkAgg(
+            self.history_figure,
+            master=graph_container
+        )
+
+        self.history_canvas.get_tk_widget().pack(
+            fill="both",
+            expand=True,
+            padx=5,
+            pady=5
+        )
+
+        # DRAW GRAPH
+
+        def draw_graph(choice=None):
+
+            if not history_records:
+                return
+
+            if choice is None:
+                choice = metric_filter.get()
+
+            records = sorted(
+                history_records,
+                key=lambda record: record["date"]
+            )
+
+            dates = [
+                record["date"][5:16]
+                for record in records
+            ]
+
+            if choice == "Usage (%)":
+
+                values = [
+                    record["usage"]
+                    for record in records
+                ]
+
+                ylabel = "Storage Usage (%)"
+
+            else:
+
+                values = [
+                    record["storage"]
+                    for record in records
+                ]
+
+                ylabel = "Used Storage (GB)"
+
+            self.history_figure.clear()
+
+            ax = self.history_figure.add_subplot(111)
+
+            self.history_figure.patch.set_facecolor(CARD_ALT)
+            ax.set_facecolor(BG)
+
+            ax.plot(
+                dates,
+                values,
+                marker="o",
+                linewidth=2,
+                markersize=5
+            )
+
+            ax.set_title(
+                choice + " Over Time",
+                color=TEXT,
+                fontsize=12,
+                pad=12
+            )
+
+            ax.set_ylabel(
+                ylabel,
+                color=MUTED,
+                fontsize=9
+            )
+
+            ax.set_xlabel(
+                "Date and Time",
+                color=MUTED,
+                fontsize=9
+            )
+
+            ax.tick_params(
+                axis="x",
+                colors=MUTED,
+                labelrotation=35,
+                labelsize=8
+            )
+
+            ax.tick_params(
+                axis="y",
+                colors=MUTED,
+                labelsize=8
+            )
+
+            ax.grid(
+                True,
+                alpha=0.2
+            )
+
+            for spine in ax.spines.values():
+                spine.set_color(BORDER)
+
+            self.history_figure.tight_layout()
+
+            self.history_canvas.draw()
+
+        metric_filter.configure(
+            command=draw_graph
+        )
+
+        # DISPLAY HISTORY TABLE
+
+        def update_table():
+
+            for widget in table_frame.winfo_children():
+
+                if int(widget.grid_info().get("row", 0)) > 0:
+                    widget.destroy()
+
+            records = sorted(
+                history_records,
+                key=lambda record: record["date"],
+                reverse=True
+            )
+
+            for row, record in enumerate(records, start=1):
+
+                row_color = CARD_ALT if row % 2 == 0 else BG
+
+                values = [
+                    str(record["id"]),
+                    f'{record["storage"]:.2f} GB',
+                    f'{record["usage"]:.2f}%',
+                    record["date"]
+                ]
+
+                for column, value in enumerate(values):
+
+                    ctk.CTkLabel(
+                        table_frame,
+                        text=value,
+                        font=(MONO, 10),
+                        text_color=TEXT,
+                        fg_color=row_color,
+                        corner_radius=5
+                    ).grid(
+                        row=row,
+                        column=column,
+                        padx=5,
+                        pady=3,
+                        sticky="ew"
+                    )
+
+        # LOAD HISTORY
 
         def load_history():
 
-            show_result("Loading storage history...")
+            status_label.configure(
+                text="Refreshing storage records...",
+                text_color=CYAN
+            )
 
             try:
+
                 result = subprocess.run(
                     ["./backend/safespace", "--history"],
                     cwd=project_path,
@@ -6471,98 +6821,167 @@ class SafeSpaceApp(ctk.CTk):
                     timeout=30
                 )
 
-                show_result(result.stdout + result.stderr)
-
-            except Exception as error:
-                show_result("History error:\n" + str(error))
-
-        def generate_graph():
-
-            graph_label.configure(
-                image=None,
-                text="Generating storage growth graph..."
-            )
-
-            try:
-                result = subprocess.run(
-                    [
-                        sys.executable,
-                        "backend/storage_graph.py"
-                    ],
-                    cwd=project_path,
-                    capture_output=True,
-                    text=True,
-                    timeout=60
-                )
-
                 if result.returncode != 0:
-                    graph_label.configure(
-                        image=None,
-                        text="Graph generation failed:\n" +
-                        result.stderr
+
+                    status_label.configure(
+                        text="Unable to load storage history.",
+                        text_color=RED
                     )
+
                     return
 
-                graph_path = os.path.join(
-                    project_path,
-                    "reports",
-                    "storage_growth.png"
-                )
+                history_records.clear()
 
-                if not os.path.isfile(graph_path):
-                    graph_label.configure(
-                        image=None,
-                        text="Graph image was not created."
+                current_record = {}
+
+                for line in result.stdout.splitlines():
+
+                    line = line.strip()
+
+                    if line.startswith("Record ID:"):
+
+                        current_record = {
+                            "id": line.split(":", 1)[1].strip()
+                        }
+
+                    elif line.startswith("Used Storage:"):
+
+                        value = line.split(":", 1)[1].strip()
+                        current_record["storage"] = float(
+                            value.replace("GB", "").strip()
+                        )
+
+                    elif line.startswith("Usage:"):
+
+                        value = line.split(":", 1)[1].strip()
+                        current_record["usage"] = float(
+                            value.replace("%", "").strip()
+                        )
+
+                    elif line.startswith("Date:"):
+
+                        current_record["date"] = line.split(
+                            ":", 1
+                        )[1].strip()
+
+                        if all(
+                            key in current_record
+                            for key in (
+                                "id",
+                                "storage",
+                                "usage",
+                                "date"
+                            )
+                        ):
+
+                            history_records.append(
+                                current_record.copy()
+                            )
+
+                        current_record = {}
+
+                if not history_records:
+
+                    latest_storage.configure(text="--")
+                    latest_usage.configure(text="--")
+                    total_records.configure(text="0")
+                    storage_change.configure(text="--")
+
+                    status_label.configure(
+                        text="No storage history records found.",
+                        text_color=ORANGE
                     )
+
                     return
 
-                graph_image = Image.open(graph_path)
+                # SORT RECORDS BY DATE
 
-                self.history_graph_image = ctk.CTkImage(
-                    light_image=graph_image,
-                    dark_image=graph_image,
-                    size=(750, 375)
+                records = sorted(
+                    history_records,
+                    key=lambda record: record["date"]
                 )
 
-                graph_label.configure(
-                    image=self.history_graph_image,
-                    text=""
+                newest = records[-1]
+                oldest = records[0]
+
+                # UPDATE SUMMARY CARDS
+
+                latest_storage.configure(
+                    text=f'{newest["storage"]:.2f} GB'
+                )
+
+                latest_usage.configure(
+                    text=f'{newest["usage"]:.2f}%'
+                )
+
+                total_records.configure(
+                    text=str(len(records))
+                )
+
+                difference = (
+                    newest["storage"] - oldest["storage"]
+                )
+
+                storage_change.configure(
+                    text=f'{difference:+.2f} GB',
+                    text_color=(
+                        ORANGE if difference > 0
+                        else GREEN if difference < 0
+                        else CYAN
+                    )
+                )
+
+                # UPDATE TABLE AND GRAPH
+
+                update_table()
+                draw_graph(metric_filter.get())
+
+                status_label.configure(
+                    text=(
+                        f"Showing {len(records)} saved records  •  "
+                        f"Latest reading: {newest['date']}"
+                    ),
+                    text_color=GREEN
                 )
 
             except Exception as error:
-                graph_label.configure(
-                    image=None,
-                    text="Graph error:\n" + str(error)
+
+                status_label.configure(
+                    text="History error: " + str(error),
+                    text_color=RED
                 )
+
+        # BUTTONS
 
         buttons = ctk.CTkFrame(
-            panel, fg_color="transparent"
+            panel,
+            fg_color="transparent"
         )
-        buttons.pack(pady=8)
+
+        buttons.pack(pady=12)
 
         ctk.CTkButton(
-            buttons, text="REFRESH HISTORY",
-            height=44, fg_color=BLUE,
+            buttons,
+            text="↻  REFRESH HISTORY",
+            height=43,
+            width=190,
+            fg_color=BLUE,
             hover_color="#4779D8",
             command=load_history
         ).pack(side="left", padx=6)
 
         ctk.CTkButton(
-            buttons, text="GENERATE GROWTH GRAPH",
-            height=44, fg_color=CARD_ALT,
-            hover_color=BORDER,
-            command=generate_graph
-        ).pack(side="left", padx=6)
-
-        ctk.CTkButton(
-            panel, text="← BACK TO DASHBOARD",
-            height=40, fg_color=CARD_ALT,
+            buttons,
+            text="←  BACK TO DASHBOARD",
+            height=43,
+            fg_color=CARD_ALT,
             hover_color=BORDER,
             command=lambda: self.open_page("Dashboard")
-        ).pack(pady=(10, 20))
+        ).pack(side="left", padx=6)
+
+        # INITIAL LOAD
 
         load_history()
-        generate_graph()
 
 # ==========================================================
 # RUN
