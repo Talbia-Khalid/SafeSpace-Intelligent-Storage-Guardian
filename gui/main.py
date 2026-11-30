@@ -10,6 +10,7 @@ from datetime import datetime
 from tkinter import filedialog, messagebox
 from PIL import Image
 import re
+import json
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import time
@@ -83,6 +84,7 @@ class SafeSpaceApp(ctk.CTk):
             ("Cleanup Recommendations", ORANGE),
             ("Storage Reports", CYAN),
             ("Storage History", BLUE),
+            ("AI Guardian", PURPLE),
         ]
 
         self.nav_buttons = {}
@@ -142,6 +144,7 @@ class SafeSpaceApp(ctk.CTk):
         self.add_nav("Storage Analyzer", "▤", BLUE)
         self.add_nav("Folder Analyzer", "▣", CYAN)
         self.add_nav("Duplicate Detector", "◉", PURPLE)
+        self.add_nav("AI Guardian", "✧", PURPLE)
 
         self.add_section("MONITORING")
         self.add_nav("Activity Monitor", "⌁", GREEN)
@@ -334,6 +337,9 @@ class SafeSpaceApp(ctk.CTk):
 
         elif name == "Storage History":
             self.show_storage_history()
+
+        elif name == "AI Guardian":
+           self.show_ai_guardian()
  
         else:
             self.show_tool_page(name)
@@ -6982,6 +6988,469 @@ class SafeSpaceApp(ctk.CTk):
         # INITIAL LOAD
 
         load_history()
+
+    # ==========================================================
+    # AI GUARDIAN - MACHINE LEARNING DASHBOARD
+    # ==========================================================
+
+    def show_ai_guardian(self):
+
+        self.clear_content()
+
+        panel = ctk.CTkFrame(
+            self.content,
+            fg_color=CARD,
+            corner_radius=22,
+            border_width=1,
+            border_color=BORDER
+        )
+
+        panel.pack(
+            fill="both",
+            expand=True,
+            padx=5,
+            pady=10
+        )
+
+        # HEADER
+
+        ctk.CTkLabel(
+            panel,
+            text="INTELLIGENT STORAGE BEHAVIOUR",
+            font=FONT_TECH,
+            text_color=PURPLE
+        ).pack(pady=(20, 3))
+
+        ctk.CTkLabel(
+            panel,
+            text="AI Guardian",
+            font=(FONT, 29, "bold"),
+            text_color=TEXT
+        ).pack(pady=3)
+
+        ctk.CTkLabel(
+            panel,
+            text="Machine Learning powered storage anomaly detection",
+            font=FONT_BODY,
+            text_color=MUTED
+        ).pack(pady=(3, 15))
+
+        # MODEL STATUS
+
+        status_panel = ctk.CTkFrame(
+            panel,
+            fg_color=CARD_ALT,
+            corner_radius=15,
+            border_width=1,
+            border_color=BORDER
+        )
+
+        status_panel.pack(
+            fill="x",
+            padx=22,
+            pady=8
+        )
+
+        ctk.CTkLabel(
+            status_panel,
+            text="●  AI MODEL STATUS",
+            font=(FONT, 11, "bold"),
+            text_color=PURPLE
+        ).pack(anchor="w", padx=16, pady=(12, 2))
+
+        model_status = ctk.CTkLabel(
+            status_panel,
+            text="INITIALIZING MACHINE LEARNING...",
+            font=(FONT, 14, "bold"),
+            text_color=ORANGE
+        )
+
+        model_status.pack(
+            anchor="w",
+            padx=16,
+            pady=(3, 12)
+        )
+
+        # SUMMARY CARDS
+
+        summary = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
+        )
+
+        summary.pack(
+            fill="x",
+            padx=17,
+            pady=12
+        )
+
+        summary.grid_columnconfigure(
+            (0, 1, 2, 3),
+            weight=1
+        )
+
+        def create_card(title, color, column):
+
+            card = ctk.CTkFrame(
+                summary,
+                fg_color=CARD_ALT,
+                corner_radius=15,
+                border_width=1,
+                border_color=BORDER
+            )
+
+            card.grid(
+                row=0,
+                column=column,
+                padx=5,
+                pady=5,
+                sticky="ew"
+            )
+
+            ctk.CTkLabel(
+                card,
+                text=title,
+                font=(FONT, 9, "bold"),
+                text_color=MUTED
+            ).pack(pady=(13, 5))
+
+            value = ctk.CTkLabel(
+                card,
+                text="--",
+                font=(FONT, 22, "bold"),
+                text_color=color
+            )
+
+            value.pack(pady=(2, 13))
+
+            return value
+
+        records_value = create_card(
+            "RECORDS LEARNED", BLUE, 0
+        )
+
+        anomaly_value = create_card(
+            "ANOMALIES", RED, 1
+        )
+
+        usage_value = create_card(
+            "LATEST USAGE", CYAN, 2
+        )
+
+        model_value = create_card(
+            "ML ALGORITHM", PURPLE, 3
+        )
+
+        # LATEST BEHAVIOUR
+
+        behaviour_panel = ctk.CTkFrame(
+            panel,
+            fg_color=CARD_ALT,
+            corner_radius=15,
+            border_width=1,
+            border_color=BORDER
+        )
+
+        behaviour_panel.pack(
+            fill="x",
+            padx=22,
+            pady=7
+        )
+
+        ctk.CTkLabel(
+            behaviour_panel,
+            text="LATEST STORAGE BEHAVIOUR",
+            font=(FONT, 12, "bold"),
+            text_color=CYAN
+        ).pack(anchor="w", padx=16, pady=(12, 4))
+
+        latest_status = ctk.CTkLabel(
+            behaviour_panel,
+            text="Waiting for analysis...",
+            font=(FONT, 13, "bold"),
+            text_color=MUTED
+        )
+
+        latest_status.pack(
+            anchor="w",
+            padx=16,
+            pady=(3, 12)
+        )
+
+        # ANOMALY RESULTS
+
+        ctk.CTkLabel(
+            panel,
+            text="AI ANOMALY INTELLIGENCE",
+            font=(FONT, 14, "bold"),
+            text_color=TEXT
+        ).pack(
+            anchor="w",
+            padx=25,
+            pady=(17, 5)
+        )
+
+        ctk.CTkLabel(
+            panel,
+            text="Unusual storage patterns identified by the trained ML model.",
+            font=FONT_SMALL,
+            text_color=MUTED
+        ).pack(
+            anchor="w",
+            padx=25,
+            pady=(0, 8)
+        )
+
+        results_box = ctk.CTkScrollableFrame(
+            panel,
+            fg_color=CARD_ALT,
+            corner_radius=15,
+            height=260
+        )
+
+        results_box.pack(
+            fill="both",
+            expand=True,
+            padx=22,
+            pady=5
+        )
+
+        # LOAD ML RESULTS
+
+        def load_analysis():
+
+            model_status.configure(
+                text="RUNNING ISOLATION FOREST...",
+                text_color=ORANGE
+            )
+
+            latest_status.configure(
+                text="Analysing storage behaviour...",
+                text_color=MUTED
+            )
+
+            for widget in results_box.winfo_children():
+                widget.destroy()
+
+            try:
+
+                base_dir = os.path.dirname(
+                    os.path.dirname(
+                        os.path.abspath(__file__)
+                    )
+                )
+
+                result = subprocess.run(
+                    [
+                        sys.executable,
+                        os.path.join(
+                            base_dir,
+                            "backend",
+                            "ai_guardian.py"
+                        ),
+                        "--json"
+                    ],
+                    cwd=base_dir,
+                    capture_output=True,
+                    text=True,
+                    timeout=30
+                )
+
+                data = json.loads(result.stdout)
+
+                if data["status"] != "trained":
+
+                    model_status.configure(
+                        text="INSUFFICIENT TRAINING DATA",
+                        text_color=ORANGE
+                    )
+
+                    latest_status.configure(
+                        text=data.get(
+                            "message",
+                            "AI analysis could not be completed."
+                        ),
+                        text_color=ORANGE
+                    )
+
+                    records_value.configure(
+                        text=str(data.get("records", 0))
+                    )
+
+                    return
+
+                # UPDATE SUMMARY
+
+                model_status.configure(
+                    text="● MODEL TRAINED AND OPERATIONAL",
+                    text_color=GREEN
+                )
+
+                records_value.configure(
+                    text=str(data["records"])
+                )
+
+                anomaly_value.configure(
+                    text=str(data["anomaly_count"])
+                )
+
+                usage_value.configure(
+                    text=str(data["latest_usage"]) + "%"
+                )
+
+                model_value.configure(
+                    text="IF"
+                )
+
+                # UPDATE LATEST STATUS
+
+                if data["latest_status"] == "ANOMALY DETECTED":
+
+                    latest_status.configure(
+                        text="⚠  " + data["latest_status"],
+                        text_color=RED
+                    )
+
+                else:
+
+                    latest_status.configure(
+                        text="✓  " + data["latest_status"],
+                        text_color=GREEN
+                    )
+
+                # DISPLAY ANOMALIES
+
+                anomalies = data["anomalies"]
+
+                if not anomalies:
+
+                    ctk.CTkLabel(
+                        results_box,
+                        text="No unusual storage patterns found.",
+                        font=FONT_BODY,
+                        text_color=GREEN
+                    ).pack(pady=25)
+
+                for item in anomalies:
+
+                    row = ctk.CTkFrame(
+                        results_box,
+                        fg_color=CARD,
+                        corner_radius=12,
+                        border_width=1,
+                        border_color=BORDER
+                    )
+
+                    row.pack(
+                        fill="x",
+                        padx=7,
+                        pady=6
+                    )
+
+                    ctk.CTkLabel(
+                        row,
+                        text="⚠  ANOMALY  |  RECORD #"
+                        + str(item["record_id"]),
+                        font=(FONT, 11, "bold"),
+                        text_color=RED
+                    ).pack(
+                        anchor="w",
+                        padx=13,
+                        pady=(10, 3)
+                    )
+
+                    details = (
+                        "Usage: "
+                        + str(item["usage"])
+                        + "%     |     Used: "
+                        + str(item["used_gb"])
+                        + " GB     |     Growth: "
+                        + str(item["growth_gb"])
+                        + " GB"
+                    )
+
+                    ctk.CTkLabel(
+                        row,
+                        text=details,
+                        font=FONT_TECH,
+                        text_color=CYAN
+                    ).pack(
+                        anchor="w",
+                        padx=13,
+                        pady=3
+                    )
+
+                    ctk.CTkLabel(
+                        row,
+                        text=str(item["date"]),
+                        font=FONT_SMALL,
+                        text_color=MUTED
+                    ).pack(
+                        anchor="w",
+                        padx=13,
+                        pady=3
+                    )
+
+                    ctk.CTkLabel(
+                        row,
+                        text=item["explanation"],
+                        font=FONT_BODY,
+                        text_color=TEXT,
+                        wraplength=850,
+                        justify="left"
+                    ).pack(
+                        anchor="w",
+                        padx=13,
+                        pady=(4, 12)
+                    )
+
+            except Exception as error:
+
+                model_status.configure(
+                    text="AI ANALYSIS ERROR",
+                    text_color=RED
+                )
+
+                latest_status.configure(
+                    text=str(error),
+                    text_color=RED
+                )
+
+        # BUTTONS
+
+        buttons = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
+        )
+
+        buttons.pack(pady=14)
+
+        ctk.CTkButton(
+            buttons,
+            text="✧  RUN AI ANALYSIS",
+            width=200,
+            height=44,
+            fg_color=PURPLE,
+            hover_color="#8872DB",
+            text_color="#FFFFFF",
+            font=(FONT, 12, "bold"),
+            command=load_analysis
+        ).pack(side="left", padx=6)
+
+        ctk.CTkButton(
+            buttons,
+            text="←  BACK TO DASHBOARD",
+            width=190,
+            height=44,
+            fg_color=CARD_ALT,
+            hover_color=BORDER,
+            text_color=TEXT,
+            command=lambda: self.open_page("Dashboard")
+        ).pack(side="left", padx=6)
+
+        # INITIAL ANALYSIS
+
+        load_analysis()
 
 # ==========================================================
 # RUN
