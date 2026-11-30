@@ -5076,85 +5076,447 @@ class SafeSpaceApp(ctk.CTk):
     # ==========================================================
     # CLEANUP RECOMMENDATIONS
     # ==========================================================
-
     def show_cleanup_recommendations(self):
 
         self.clear_content()
 
         panel = ctk.CTkFrame(
-            self.content, fg_color=CARD, corner_radius=22,
-            border_width=1, border_color=BORDER
+            self.content,
+            fg_color=CARD,
+            corner_radius=22,
+            border_width=1,
+            border_color=BORDER
         )
         panel.pack(fill="both", expand=True, padx=5, pady=10)
 
-        ctk.CTkLabel(
-            panel, text="INTELLIGENT CLEANUP ANALYSIS",
-            font=FONT_TECH, text_color=ORANGE
-        ).pack(pady=(25, 5))
-
-        ctk.CTkLabel(
-            panel, text="Cleanup Recommendations",
-            font=(FONT, 27, "bold"), text_color=TEXT
-        ).pack(pady=5)
+        # HEADER
 
         ctk.CTkLabel(
             panel,
-            text="Find empty, temporary and large files for review.",
-            font=FONT_BODY, text_color=MUTED
-        ).pack(pady=5)
+            text="INTELLIGENT CLEANUP ANALYSIS",
+            font=FONT_TECH,
+            text_color=ORANGE
+        ).pack(pady=(18, 3))
+
+        ctk.CTkLabel(
+            panel,
+            text="Cleanup Recommendations",
+            font=(FONT, 26, "bold"),
+            text_color=TEXT
+        ).pack(pady=3)
+
+        ctk.CTkLabel(
+            panel,
+            text="Understand which files need attention before removing anything.",
+            font=FONT_BODY,
+            text_color=MUTED
+        ).pack(pady=3)
+
+        # SELECTED FOLDER
 
         selected_folder = {"path": ""}
 
         folder_label = ctk.CTkLabel(
-            panel, text="No folder selected",
-            font=FONT_TECH, text_color=ORANGE
+            panel,
+            text="NO FOLDER SELECTED",
+            font=FONT_TECH,
+            text_color=ORANGE,
+            wraplength=800
         )
-        folder_label.pack(pady=10)
+        folder_label.pack(pady=8)
 
-        result_box = ctk.CTkTextbox(
-            panel, height=270, corner_radius=15,
-            fg_color=BG, text_color=ORANGE,
-            font=(MONO, 12), border_width=1,
+        status_label = ctk.CTkLabel(
+            panel,
+            text="SELECT A FOLDER TO BEGIN",
+            font=FONT_TECH,
+            text_color=MUTED
+        )
+        status_label.pack(pady=3)
+
+        # SUMMARY CARDS
+
+        stats_frame = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
+        )
+        stats_frame.pack(fill="x", padx=20, pady=8)
+
+        stats_frame.grid_columnconfigure(
+            (0, 1, 2),
+            weight=1
+        )
+
+        statistics = {
+            "empty": 0,
+            "temporary": 0,
+            "large": 0
+        }
+
+        stat_labels = {}
+
+        stat_details = [
+            ("empty", "EMPTY FILES", ORANGE),
+            ("temporary", "TEMPORARY FILES", CYAN),
+            ("large", "LARGE FILES", PURPLE)
+        ]
+
+        for column, (key, title, color) in enumerate(stat_details):
+
+            card = ctk.CTkFrame(
+                stats_frame,
+                fg_color=CARD_ALT,
+                corner_radius=14,
+                border_width=1,
+                border_color=BORDER
+            )
+
+            card.grid(
+                row=0,
+                column=column,
+                padx=5,
+                sticky="ew"
+            )
+
+            ctk.CTkLabel(
+                card,
+                text=title,
+                font=(FONT, 10, "bold"),
+                text_color=color
+            ).pack(pady=(10, 3))
+
+            value = ctk.CTkLabel(
+                card,
+                text="0",
+                font=(FONT, 25, "bold"),
+                text_color=TEXT
+            )
+            value.pack(pady=(2, 10))
+
+            stat_labels[key] = value
+
+        def update_statistics():
+
+            for key in statistics:
+                stat_labels[key].configure(
+                    text=str(statistics[key])
+                )
+
+        # STORAGE INFORMATION
+
+        storage_info = ctk.CTkLabel(
+            panel,
+            text="Large file storage: Not available  |  Temporary space: Not available",
+            font=FONT_TECH,
+            text_color=CYAN
+        )
+        storage_info.pack(pady=4)
+
+        # SEARCH AND FILTER
+
+        filter_frame = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
+        )
+        filter_frame.pack(
+            fill="x",
+            padx=25,
+            pady=(8, 5)
+        )
+
+        search_entry = ctk.CTkEntry(
+            filter_frame,
+            placeholder_text="Search file name or path...",
+            height=38,
+            corner_radius=10,
+            font=FONT_BODY,
             border_color=BORDER
         )
-        result_box.pack(fill="both", expand=True, padx=25, pady=15)
+        search_entry.pack(
+            side="left",
+            fill="x",
+            expand=True,
+            padx=(0, 8)
+        )
 
-        def show_result(message):
-            result_box.configure(state="normal")
-            result_box.delete("1.0", "end")
-            result_box.insert("1.0", message)
-            result_box.configure(state="disabled")
+        category_filter = ctk.CTkOptionMenu(
+            filter_frame,
+            values=[
+                "All Findings",
+                "Empty Files",
+                "Temporary Files",
+                "Large Files"
+            ],
+            width=155,
+            height=38,
+            fg_color=CARD_ALT,
+            button_color=ORANGE,
+            button_hover_color="#D99543",
+            text_color=TEXT,
+            font=FONT_BODY
+        )
+        category_filter.pack(side="right")
+
+        # FILE FINDINGS
+
+        findings = []
+
+        findings_frame = ctk.CTkScrollableFrame(
+            panel,
+            fg_color=BG,
+            corner_radius=15,
+            border_width=1,
+            border_color=BORDER,
+            height=270
+        )
+
+        findings_frame.pack(
+            fill="both",
+            expand=True,
+            padx=25,
+            pady=8
+        )
+
+        category_information = {
+            "Empty": {
+                "color": ORANGE,
+                "reason": "This file contains no data (0 bytes).",
+                "action": "Check whether this file is still needed before deleting it."
+            },
+            "Temporary": {
+                "color": CYAN,
+                "reason": "This file has a temporary or cache extension.",
+                "action": "Check whether an application still needs this file."
+            },
+            "Large": {
+                "color": PURPLE,
+                "reason": "This file occupies at least 100 MB of storage.",
+                "action": "Review its contents and consider archiving or moving it."
+            }
+        }
+
+        def render_findings():
+
+            for widget in findings_frame.winfo_children():
+                widget.destroy()
+
+            search_text = search_entry.get().lower().strip()
+            selected_filter = category_filter.get()
+
+            visible_findings = []
+
+            for finding in findings:
+
+                if (
+                    selected_filter != "All Findings"
+                    and finding["category"] != selected_filter.replace(" Files", "").replace(" Files", "")
+                ):
+                    continue
+
+                searchable_text = (
+                    finding["name"] + " " + finding["path"]
+                ).lower()
+
+                if search_text and search_text not in searchable_text:
+                    continue
+
+                visible_findings.append(finding)
+
+            if not visible_findings:
+
+                if not findings:
+                    empty_message = "No cleanup findings yet.\nSelect a folder and scan it."
+
+                else:
+                    empty_message = "No files match your search or selected filter."
+
+                ctk.CTkLabel(
+                    findings_frame,
+                    text=empty_message,
+                    font=FONT_BODY,
+                    text_color=MUTED
+                ).pack(pady=35)
+
+                return
+
+            for finding in visible_findings:
+
+                category = finding["category"]
+                information = category_information[category]
+                color = information["color"]
+
+                file_card = ctk.CTkFrame(
+                    findings_frame,
+                    fg_color=CARD,
+                    corner_radius=12,
+                    border_width=1,
+                    border_color=BORDER
+                )
+
+                file_card.pack(
+                    fill="x",
+                    padx=7,
+                    pady=6
+                )
+
+                # FILE NAME AND CATEGORY
+
+                heading = ctk.CTkFrame(
+                    file_card,
+                    fg_color="transparent"
+                )
+                heading.pack(
+                    fill="x",
+                    padx=12,
+                    pady=(10, 3)
+                )
+
+                ctk.CTkLabel(
+                    heading,
+                    text=finding["name"],
+                    font=(FONT, 13, "bold"),
+                    text_color=TEXT
+                ).pack(side="left")
+
+                ctk.CTkLabel(
+                    heading,
+                    text=category.upper(),
+                    font=(FONT, 10, "bold"),
+                    text_color=color
+                ).pack(side="right")
+
+                # FILE PATH
+
+                ctk.CTkLabel(
+                    file_card,
+                    text=finding["path"],
+                    font=(MONO, 10),
+                    text_color=MUTED,
+                    wraplength=750,
+                    justify="left"
+                ).pack(
+                    anchor="w",
+                    padx=12,
+                    pady=3
+                )
+
+                # REASON
+
+                ctk.CTkLabel(
+                    file_card,
+                    text="WHY FLAGGED: " + information["reason"],
+                    font=FONT_BODY,
+                    text_color=TEXT,
+                    wraplength=750,
+                    justify="left"
+                ).pack(
+                    anchor="w",
+                    padx=12,
+                    pady=3
+                )
+
+                # FILE SIZE
+
+                if finding["size"]:
+                    ctk.CTkLabel(
+                        file_card,
+                        text="File size: " + finding["size"],
+                        font=FONT_TECH,
+                        text_color=color
+                    ).pack(
+                        anchor="w",
+                        padx=12,
+                        pady=2
+                    )
+
+                # SUGGESTED ACTION
+
+                ctk.CTkLabel(
+                    file_card,
+                    text="SUGGESTED ACTION: " + information["action"],
+                    font=(FONT, 11, "bold"),
+                    text_color=color,
+                    wraplength=750,
+                    justify="left"
+                ).pack(
+                    anchor="w",
+                    padx=12,
+                    pady=(3, 11)
+                )
+
+        search_entry.bind(
+            "<KeyRelease>",
+            lambda event: render_findings()
+        )
+
+        category_filter.configure(
+            command=lambda choice: render_findings()
+        )
+
+        # SELECT FOLDER
 
         def choose_folder():
+
             folder = filedialog.askdirectory(
                 title="Select folder for cleanup analysis"
             )
 
-            if folder:
-                selected_folder["path"] = folder
-                folder_label.configure(
-                    text="SELECTED: " + folder
-                )
-                show_result("Folder selected.\nClick SCAN FOLDER to begin.")
+            if not folder:
+                return
+
+            selected_folder["path"] = folder
+
+            folder_label.configure(
+                text="SELECTED: " + folder,
+                text_color=ORANGE
+            )
+
+            findings.clear()
+
+            for key in statistics:
+                statistics[key] = 0
+
+            update_statistics()
+
+            storage_info.configure(
+                text="Large file storage: Not available  |  Temporary space: Not available"
+            )
+
+            status_label.configure(
+                text="FOLDER SELECTED — READY TO SCAN",
+                text_color=GREEN
+            )
+
+            render_findings()
+
+        # RUN CLEANUP SCAN
 
         def run_cleanup():
 
             folder = selected_folder["path"]
 
             if not folder:
+
                 messagebox.showwarning(
                     "Select Folder",
                     "Please select a folder first."
                 )
                 return
 
-            show_result("Scanning folder...\nPlease wait.")
+            status_label.configure(
+                text="SCANNING FILES — PLEASE WAIT...",
+                text_color=ORANGE
+            )
+
+            scan_button.configure(state="disabled")
+
+            panel.update_idletasks()
 
             project_path = os.path.dirname(
                 os.path.dirname(os.path.abspath(__file__))
             )
 
             try:
+
                 result = subprocess.run(
                     [
                         "./backend/safespace",
@@ -5167,47 +5529,232 @@ class SafeSpaceApp(ctk.CTk):
                     timeout=120
                 )
 
-                show_result(result.stdout + result.stderr)
+                if result.returncode != 0:
+
+                    status_label.configure(
+                        text="SCAN FAILED",
+                        text_color=RED
+                    )
+
+                    messagebox.showerror(
+                        "Cleanup Scan Failed",
+                        result.stderr + result.stdout
+                    )
+                    return
+
+                output = result.stdout
+
+                findings.clear()
+
+                # PARSE FILE FINDINGS
+
+                for line in output.splitlines():
+
+                    line = line.strip()
+
+                    if line.startswith("[EMPTY FILE] "):
+
+                        path = line[len("[EMPTY FILE] "):]
+
+                        findings.append({
+                            "category": "Empty",
+                            "path": path,
+                            "name": os.path.basename(path),
+                            "size": ""
+                        })
+
+                    elif line.startswith("[TEMPORARY FILE] "):
+
+                        path = line[len("[TEMPORARY FILE] "):]
+
+                        findings.append({
+                            "category": "Temporary",
+                            "path": path,
+                            "name": os.path.basename(path),
+                            "size": ""
+                        })
+
+                    elif line.startswith("[LARGE FILE] "):
+
+                        details = line[len("[LARGE FILE] "):]
+
+                        path = details
+                        size = ""
+
+                        if " (" in details and details.endswith(")"):
+                            path, size_part = details.rsplit(" (", 1)
+                            size = size_part[:-1]
+
+                        findings.append({
+                            "category": "Large",
+                            "path": path,
+                            "name": os.path.basename(path),
+                            "size": size
+                        })
+
+                # READ BACKEND SUMMARY
+
+                summary_labels = {
+                    "Empty files found:": "empty",
+                    "Temporary files found:": "temporary",
+                    "Large files found:": "large"
+                }
+
+                for line in output.splitlines():
+
+                    line = line.strip()
+
+                    for label, key in summary_labels.items():
+
+                        if line.startswith(label):
+
+                            try:
+                                statistics[key] = int(
+                                    line.split(":", 1)[1].strip()
+                                )
+                            except ValueError:
+                                pass
+
+                # FALLBACK COUNTS
+
+                if not any(statistics.values()) and findings:
+
+                    for finding in findings:
+                        statistics[
+                            finding["category"].lower()
+                        ] += 1
+
+                update_statistics()
+
+                # STORAGE INFORMATION
+
+                large_space = "Not available"
+                temporary_space = "Not available"
+
+                for line in output.splitlines():
+
+                    line = line.strip()
+
+                    if line.startswith("Large file storage:"):
+                        large_space = line.split(":", 1)[1].strip()
+
+                    elif line.startswith("Temporary file space to review:"):
+                        temporary_space = line.split(":", 1)[1].strip()
+
+                storage_info.configure(
+                    text=(
+                        f"Large file storage: {large_space}"
+                        f"    |    Temporary space: {temporary_space}"
+                    )
+                )
+
+                # STATUS
+
+                total_findings = sum(statistics.values())
+
+                if total_findings > 0:
+
+                    status_label.configure(
+                        text=f"SCAN COMPLETE — {total_findings} FINDINGS NEED REVIEW",
+                        text_color=ORANGE
+                    )
+
+                else:
+
+                    status_label.configure(
+                        text="SCAN COMPLETE — NO CLEANUP FINDINGS",
+                        text_color=GREEN
+                    )
+
+                render_findings()
+
+                if result.stderr:
+
+                    messagebox.showwarning(
+                        "Scan Warnings",
+                        result.stderr
+                    )
 
             except subprocess.TimeoutExpired:
-                show_result("Cleanup scan took too long.")
+
+                status_label.configure(
+                    text="SCAN TIMED OUT",
+                    text_color=RED
+                )
+
+                messagebox.showerror(
+                    "Scan Error",
+                    "Cleanup scanning took too long."
+                )
 
             except Exception as error:
-                show_result("Cleanup error:\n" + str(error))
+
+                status_label.configure(
+                    text="SCAN ERROR",
+                    text_color=RED
+                )
+
+                messagebox.showerror(
+                    "Cleanup Error",
+                    str(error)
+                )
+
+            finally:
+
+                scan_button.configure(state="normal")
+
+        # BUTTONS
 
         buttons = ctk.CTkFrame(
-            panel, fg_color="transparent"
+            panel,
+            fg_color="transparent"
         )
-        buttons.pack(pady=8)
+        buttons.pack(pady=7)
 
         ctk.CTkButton(
-            buttons, text="SELECT FOLDER",
-            height=44, fg_color=CARD_ALT,
+            buttons,
+            text="SELECT FOLDER",
+            width=145,
+            height=42,
+            corner_radius=12,
+            fg_color=CARD_ALT,
             hover_color=BORDER,
             command=choose_folder
         ).pack(side="left", padx=6)
 
-        ctk.CTkButton(
-            buttons, text="SCAN FOLDER",
-            height=44, fg_color=ORANGE,
+        scan_button = ctk.CTkButton(
+            buttons,
+            text="SCAN FOLDER",
+            width=160,
+            height=42,
+            corner_radius=12,
+            fg_color=ORANGE,
             hover_color="#D99543",
             text_color="#FFFFFF",
+            font=(FONT, 12, "bold"),
             command=run_cleanup
-        ).pack(side="left", padx=6)
+        )
+        scan_button.pack(side="left", padx=6)
+
+        # SAFETY MESSAGE
 
         ctk.CTkLabel(
             panel,
-            text="READ ONLY  •  NO FILES ARE DELETED",
-            font=FONT_TECH, text_color=GREEN
-        ).pack(pady=8)
+            text="READ ONLY  •  REVIEW BEFORE DELETING  •  NO AUTOMATIC DELETION",
+            font=FONT_TECH,
+            text_color=GREEN
+        ).pack(pady=5)
 
         ctk.CTkButton(
-            panel, text="← BACK TO DASHBOARD",
-            height=40, fg_color=CARD_ALT,
+            panel,
+            text="← BACK TO DASHBOARD",
+            height=38,
+            fg_color=CARD_ALT,
             hover_color=BORDER,
             command=lambda: self.open_page("Dashboard")
-        ).pack(pady=(5, 20))
+        ).pack(pady=(3, 12))
 
+        render_findings()
 
     # ==========================================================
     # STORAGE REPORTS
