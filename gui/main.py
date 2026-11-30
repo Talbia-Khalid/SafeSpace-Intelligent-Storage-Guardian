@@ -4341,68 +4341,646 @@ class SafeSpaceApp(ctk.CTk):
     # ==========================================================
     # RECOVERY VAULT
     # ==========================================================
-
     def show_recovery_vault(self):
 
         self.clear_content()
 
         panel = ctk.CTkFrame(
-            self.content, fg_color=CARD, corner_radius=22,
-            border_width=1, border_color=BORDER
+            self.content,
+            fg_color=CARD,
+            corner_radius=22,
+            border_width=1,
+            border_color=BORDER
         )
-        panel.pack(fill="both", expand=True, padx=5, pady=10)
 
-        ctk.CTkLabel(
-            panel, text="SECURE FILE RECOVERY",
-            font=FONT_TECH, text_color=PURPLE
-        ).pack(pady=(25, 5))
+        panel.pack(fill="both", expand=True, padx=5, pady=8)
 
-        ctk.CTkLabel(
-            panel, text="Recovery Vault",
-            font=(FONT, 27, "bold"), text_color=TEXT
-        ).pack(pady=5)
+        # --------------------------------------------------
+        # HEADER
+        # --------------------------------------------------
 
         ctk.CTkLabel(
             panel,
-            text="Quarantine suspicious files and restore them when needed.",
-            font=FONT_BODY, text_color=MUTED
-        ).pack(pady=5)
+            text="SECURE FILE PROTECTION",
+            font=FONT_TECH,
+            text_color=PURPLE
+        ).pack(pady=(15, 3))
 
-        result_box = ctk.CTkTextbox(
-            panel, height=230, corner_radius=15,
-            fg_color=BG, text_color=PURPLE,
-            font=(MONO, 12), border_width=1,
-            border_color=BORDER
-        )
-        result_box.pack(fill="x", padx=25, pady=15)
+        ctk.CTkLabel(
+            panel,
+            text="Recovery Vault",
+            font=(FONT, 26, "bold"),
+            text_color=TEXT
+        ).pack(pady=3)
 
-        def show_result(message):
-            result_box.configure(state="normal")
-            result_box.delete("1.0", "end")
-            result_box.insert("1.0", message)
-            result_box.configure(state="disabled")
+        ctk.CTkLabel(
+            panel,
+            text="Protect important files and restore them whenever needed.",
+            font=FONT_BODY,
+            text_color=MUTED
+        ).pack(pady=(0, 10))
+
+        # --------------------------------------------------
+        # PROJECT PATH
+        # --------------------------------------------------
 
         project_path = os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))
         )
 
+        # --------------------------------------------------
+        # VAULT STATISTICS
+        # --------------------------------------------------
+
+        stats_frame = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
+        )
+
+        stats_frame.pack(fill="x", padx=25, pady=8)
+
+        stats_frame.grid_columnconfigure(
+            (0, 1), weight=1
+        )
+
+        def create_stat_card(title, color, column):
+
+            card = ctk.CTkFrame(
+                stats_frame,
+                fg_color=CARD_ALT,
+                corner_radius=14,
+                border_width=1,
+                border_color=BORDER
+            )
+
+            card.grid(
+                row=0,
+                column=column,
+                padx=5,
+                sticky="ew"
+            )
+
+            ctk.CTkLabel(
+                card,
+                text=title,
+                font=(FONT, 10, "bold"),
+                text_color=color
+            ).pack(pady=(8, 2))
+
+            value = ctk.CTkLabel(
+                card,
+                text="0",
+                font=(FONT, 23, "bold"),
+                text_color=TEXT
+            )
+
+            value.pack(pady=(0, 8))
+
+            return value
+
+        total_value = create_stat_card(
+            "QUARANTINED FILES",
+            PURPLE,
+            0
+        )
+
+        selected_value = create_stat_card(
+            "SELECTED FILE",
+            CYAN,
+            1
+        )
+
+        # --------------------------------------------------
+        # VAULT STATUS
+        # --------------------------------------------------
+
+        status_label = ctk.CTkLabel(
+            panel,
+            text="● VAULT READY",
+            font=(FONT, 11, "bold"),
+            text_color=GREEN
+        )
+
+        status_label.pack(pady=5)
+
+        # --------------------------------------------------
+        # SEARCH
+        # --------------------------------------------------
+
+        search_frame = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
+        )
+
+        search_frame.pack(
+            fill="x",
+            padx=25,
+            pady=5
+        )
+
+        search_entry = ctk.CTkEntry(
+            search_frame,
+            height=38,
+            corner_radius=10,
+            placeholder_text="Search files by name or ID...",
+            font=FONT_BODY,
+            border_color=BORDER
+        )
+
+        search_entry.pack(
+            fill="x",
+            expand=True
+        )
+
+        # --------------------------------------------------
+        # FILE LIST HEADER
+        # --------------------------------------------------
+
+        list_header = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
+        )
+
+        list_header.pack(
+            fill="x",
+            padx=28,
+            pady=(8, 3)
+        )
+
+        ctk.CTkLabel(
+            list_header,
+            text="QUARANTINED FILES",
+            font=FONT_TECH,
+            text_color=PURPLE
+        ).pack(side="left")
+
+        file_count_label = ctk.CTkLabel(
+            list_header,
+            text="0 FILES",
+            font=FONT_TECH,
+            text_color=MUTED
+        )
+
+        file_count_label.pack(side="right")
+
+        # --------------------------------------------------
+        # SCROLLABLE FILE LIST
+        # --------------------------------------------------
+
+        file_frame = ctk.CTkScrollableFrame(
+            panel,
+            fg_color=BG,
+            corner_radius=14,
+            border_width=1,
+            border_color=BORDER,
+            height=190
+        )
+
+        file_frame.pack(
+            fill="both",
+            expand=True,
+            padx=25,
+            pady=5
+        )
+
+        # --------------------------------------------------
+        # SELECTED FILE DETAILS
+        # --------------------------------------------------
+
+        details_frame = ctk.CTkFrame(
+            panel,
+            fg_color=CARD_ALT,
+            corner_radius=12,
+            border_width=1,
+            border_color=BORDER
+        )
+
+        details_frame.pack(
+            fill="x",
+            padx=25,
+            pady=6
+        )
+
+        ctk.CTkLabel(
+            details_frame,
+            text="SELECTED FILE DETAILS",
+            font=FONT_TECH,
+            text_color=CYAN
+        ).pack(anchor="w", padx=12, pady=(8, 3))
+
+        details_label = ctk.CTkLabel(
+            details_frame,
+            text="Select a file to view its details.",
+            font=(MONO, 10),
+            text_color=MUTED,
+            wraplength=750,
+            justify="left"
+        )
+
+        details_label.pack(
+            anchor="w",
+            padx=12,
+            pady=(2, 10)
+        )
+
+        # --------------------------------------------------
+        # DATA
+        # --------------------------------------------------
+
+        file_records = []
+
+        selected_file = {
+            "id": None,
+            "path": None,
+            "date": None
+        }
+
+        # --------------------------------------------------
+        # RENDER FILES
+        # --------------------------------------------------
+
+        def render_files():
+
+            for widget in file_frame.winfo_children():
+                widget.destroy()
+
+            search_text = search_entry.get().lower().strip()
+
+            visible_files = []
+
+            for record in file_records:
+
+                file_name = os.path.basename(record["path"])
+
+                searchable = (
+                    file_name + " " +
+                    record["path"] + " " +
+                    str(record["id"])
+                ).lower()
+
+                if search_text and search_text not in searchable:
+                    continue
+
+                visible_files.append(record)
+
+            file_count_label.configure(
+                text=f"{len(visible_files)} FILES"
+            )
+
+            if not visible_files:
+
+                message = (
+                    "No quarantined files yet.\n\n"
+                    "Your Recovery Vault is currently empty.\n"
+                    "Use QUARANTINE NEW FILE to protect a file."
+                    if not file_records
+                    else "No files match your search."
+                )
+
+                ctk.CTkLabel(
+                    file_frame,
+                    text=message,
+                    font=FONT_BODY,
+                    text_color=MUTED,
+                    justify="center"
+                ).pack(pady=30)
+
+                return
+
+            for record in visible_files:
+
+                row = ctk.CTkFrame(
+                    file_frame,
+                    fg_color=CARD,
+                    corner_radius=11,
+                    border_width=1,
+                    border_color=(
+                        PURPLE
+                        if selected_file["id"] == record["id"]
+                        else BORDER
+                    )
+                )
+
+                row.pack(
+                    fill="x",
+                    padx=5,
+                    pady=4
+                )
+
+                info = ctk.CTkFrame(
+                    row,
+                    fg_color="transparent"
+                )
+
+                info.pack(
+                    side="left",
+                    fill="x",
+                    expand=True,
+                    padx=10,
+                    pady=7
+                )
+
+                ctk.CTkLabel(
+                    info,
+                    text=(
+                        f"ID #{record['id']}  •  "
+                        + os.path.basename(record["path"])
+                    ),
+                    font=(FONT, 12, "bold"),
+                    text_color=PURPLE
+                ).pack(anchor="w")
+
+                ctk.CTkLabel(
+                    info,
+                    text=record["path"],
+                    font=(MONO, 9),
+                    text_color=MUTED,
+                    wraplength=550,
+                    justify="left"
+                ).pack(anchor="w", pady=3)
+
+                ctk.CTkLabel(
+                    info,
+                    text="Quarantined: " + record["date"],
+                    font=(FONT, 9),
+                    text_color=CYAN
+                ).pack(anchor="w")
+
+                def choose_file(item=record):
+
+                    selected_file["id"] = item["id"]
+                    selected_file["path"] = item["path"]
+                    selected_file["date"] = item["date"]
+
+                    selected_value.configure(
+                        text=str(item["id"])
+                    )
+
+                    details_label.configure(
+                        text=(
+                            f"File ID: {item['id']}\n"
+                            f"Original Path: {item['path']}\n"
+                            f"Quarantined Date: {item['date']}"
+                        ),
+                        text_color=TEXT
+                    )
+
+                    restore_entry.delete(0, "end")
+                    restore_entry.insert(0, str(item["id"]))
+
+                    render_files()
+
+                ctk.CTkButton(
+                    row,
+                    text=(
+                        "SELECTED"
+                        if selected_file["id"] == record["id"]
+                        else "SELECT"
+                    ),
+                    width=85,
+                    height=32,
+                    corner_radius=9,
+                    fg_color=PURPLE,
+                    hover_color="#8870DC",
+                    command=choose_file
+                ).pack(side="right", padx=10)
+
+        # --------------------------------------------------
+        # REFRESH VAULT
+        # --------------------------------------------------
+
         def list_files():
+
+            status_label.configure(
+                text="● REFRESHING VAULT...",
+                text_color=ORANGE
+            )
+
             try:
+
                 result = subprocess.run(
-                    ["./backend/safespace", "--vault-list"],
+                    [
+                        "./backend/safespace",
+                        "--vault-list"
+                    ],
                     cwd=project_path,
                     capture_output=True,
                     text=True,
                     timeout=20
                 )
-                show_result(result.stdout + result.stderr)
+
+                if result.returncode != 0:
+
+                    status_label.configure(
+                        text="● VAULT ERROR",
+                        text_color=RED
+                    )
+
+                    messagebox.showerror(
+                        "Vault Error",
+                        result.stderr or result.stdout
+                    )
+
+                    return
+
+                output = result.stdout
+
+                file_records.clear()
+
+                current_record = None
+
+                for line in output.splitlines():
+
+                    line = line.strip()
+
+                    if line.startswith("ID:"):
+
+                        if current_record and current_record["path"]:
+                            file_records.append(current_record)
+
+                        current_record = {
+                            "id": line.split(":", 1)[1].strip(),
+                            "path": "",
+                            "date": ""
+                        }
+
+                    elif line.startswith("Original Path:"):
+
+                        if current_record:
+                            current_record["path"] = line.split(
+                                ":", 1
+                            )[1].strip()
+
+                    elif line.startswith("Date:"):
+
+                        if current_record:
+                            current_record["date"] = line.split(
+                                ":", 1
+                            )[1].strip()
+
+                            file_records.append(current_record)
+                            current_record = None
+
+                if current_record and current_record["path"]:
+                    file_records.append(current_record)
+
+                total_value.configure(
+                    text=str(len(file_records))
+                )
+
+                # Check whether selected file still exists
+
+                selected_exists = any(
+                    item["id"] == selected_file["id"]
+                    for item in file_records
+                )
+
+                if not selected_exists:
+
+                    selected_file["id"] = None
+                    selected_file["path"] = None
+                    selected_file["date"] = None
+
+                    selected_value.configure(text="0")
+
+                    details_label.configure(
+                        text="Select a file to view its details.",
+                        text_color=MUTED
+                    )
+
+                    restore_entry.delete(0, "end")
+
+                render_files()
+
+                status_label.configure(
+                    text="● VAULT SECURE",
+                    text_color=GREEN
+                )
 
             except Exception as error:
-                show_result("Vault error:\n" + str(error))
+
+                status_label.configure(
+                    text="● VAULT ERROR",
+                    text_color=RED
+                )
+
+                messagebox.showerror(
+                    "Vault Error",
+                    str(error)
+                )
+
+        # --------------------------------------------------
+        # SEARCH
+        # --------------------------------------------------
+
+        search_entry.bind(
+            "<KeyRelease>",
+            lambda event: render_files()
+        )
+
+        # --------------------------------------------------
+        # RESTORE FILE
+        # --------------------------------------------------
+
+        restore_frame = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
+        )
+
+        restore_frame.pack(pady=7)
+
+        restore_entry = ctk.CTkEntry(
+            restore_frame,
+            width=150,
+            height=40,
+            placeholder_text="File ID",
+            font=FONT_BODY
+        )
+
+        restore_entry.pack(side="left", padx=5)
+
+        def restore_file():
+
+            file_id = restore_entry.get().strip()
+
+            if not file_id.isdigit() or int(file_id) <= 0:
+
+                messagebox.showwarning(
+                    "Invalid File ID",
+                    "Please select a file or enter a valid ID."
+                )
+
+                return
+
+            if not messagebox.askyesno(
+                "Confirm Recovery",
+                f"Restore quarantined file ID #{file_id}?"
+            ):
+                return
+
+            try:
+
+                result = subprocess.run(
+                    [
+                        "./backend/safespace",
+                        "--vault-restore",
+                        file_id
+                    ],
+                    cwd=project_path,
+                    capture_output=True,
+                    text=True,
+                    timeout=30
+                )
+
+                if result.returncode == 0:
+
+                    messagebox.showinfo(
+                        "Recovery Vault",
+                        "Restore operation completed."
+                    )
+
+                    list_files()
+
+                else:
+
+                    messagebox.showerror(
+                        "Restore Failed",
+                        result.stderr + result.stdout
+                    )
+
+            except Exception as error:
+
+                messagebox.showerror(
+                    "Restore Error",
+                    str(error)
+                )
+
+        ctk.CTkButton(
+            restore_frame,
+            text="RESTORE SELECTED FILE",
+            width=190,
+            height=40,
+            corner_radius=11,
+            fg_color=GREEN,
+            hover_color="#2DBB85",
+            command=restore_file
+        ).pack(side="left", padx=5)
+
+        # --------------------------------------------------
+        # OTHER ACTIONS
+        # --------------------------------------------------
+
+        action_frame = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
+        )
+
+        action_frame.pack(pady=5)
 
         def quarantine_file():
+
             file_path = filedialog.askopenfilename(
-                title="Select a file to quarantine"
+                title="Select File to Quarantine"
             )
 
             if not file_path:
@@ -4418,6 +4996,7 @@ class SafeSpaceApp(ctk.CTk):
                 return
 
             try:
+
                 result = subprocess.run(
                     [
                         "./backend/safespace",
@@ -4431,100 +5010,65 @@ class SafeSpaceApp(ctk.CTk):
                     timeout=30
                 )
 
-                show_result(result.stdout + result.stderr)
-
                 if result.returncode == 0:
+
                     messagebox.showinfo(
                         "Recovery Vault",
                         "Quarantine operation completed."
                     )
 
-            except Exception as error:
-                show_result("Quarantine error:\n" + str(error))
+                    list_files()
 
-        restore_frame = ctk.CTkFrame(
-            panel, fg_color="transparent"
-        )
-        restore_frame.pack(pady=8)
+                else:
 
-        restore_entry = ctk.CTkEntry(
-            restore_frame,
-            width=180,
-            height=42,
-            placeholder_text="Enter File ID",
-            font=FONT_BODY
-        )
-        restore_entry.pack(side="left", padx=6)
-
-        def restore_file():
-            file_id = restore_entry.get().strip()
-
-            if not file_id.isdigit() or int(file_id) <= 0:
-                messagebox.showwarning(
-                    "Invalid ID",
-                    "Please enter a valid file ID."
-                )
-                return
-
-            if not messagebox.askyesno(
-                "Confirm Restore",
-                "Restore quarantined file with ID " + file_id + "?"
-            ):
-                return
-
-            try:
-                result = subprocess.run(
-                    [
-                        "./backend/safespace",
-                        "--vault-restore",
-                        file_id
-                    ],
-                    cwd=project_path,
-                    capture_output=True,
-                    text=True,
-                    timeout=30
-                )
-
-                show_result(result.stdout + result.stderr)
+                    messagebox.showerror(
+                        "Quarantine Failed",
+                        result.stderr + result.stdout
+                    )
 
             except Exception as error:
-                show_result("Restore error:\n" + str(error))
+
+                messagebox.showerror(
+                    "Quarantine Error",
+                    str(error)
+                )
 
         ctk.CTkButton(
-            restore_frame,
-            text="RESTORE FILE",
-            width=150,
-            height=42,
-            fg_color=GREEN,
-            hover_color="#2DBB85",
-            command=restore_file
-        ).pack(side="left", padx=6)
-
-        buttons = ctk.CTkFrame(
-            panel, fg_color="transparent"
-        )
-        buttons.pack(pady=10)
-
-        ctk.CTkButton(
-            buttons, text="VIEW QUARANTINED FILES",
-            height=42, fg_color=PURPLE,
-            hover_color="#8870DC",
+            action_frame,
+            text="↻ REFRESH VAULT",
+            width=155,
+            height=39,
+            corner_radius=10,
+            fg_color=CARD_ALT,
+            hover_color=BORDER,
+            text_color=CYAN,
             command=list_files
         ).pack(side="left", padx=5)
 
         ctk.CTkButton(
-            buttons, text="QUARANTINE NEW FILE",
-            height=42, fg_color=CARD_ALT,
-            hover_color=BORDER,
+            action_frame,
+            text="+ QUARANTINE NEW FILE",
+            width=190,
+            height=39,
+            corner_radius=10,
+            fg_color=PURPLE,
+            hover_color="#8870DC",
+            text_color="#FFFFFF",
             command=quarantine_file
         ).pack(side="left", padx=5)
 
         ctk.CTkButton(
-            panel, text="← BACK TO DASHBOARD",
-            height=40, fg_color=CARD_ALT,
+            panel,
+            text="← BACK TO DASHBOARD",
+            height=38,
+            corner_radius=11,
+            fg_color=CARD_ALT,
             hover_color=BORDER,
+            text_color=TEXT,
             command=lambda: self.open_page("Dashboard")
-        ).pack(pady=(10, 20))
+        ).pack(pady=(5, 12))
+
+        # LOAD VAULT DATA WHEN PAGE OPENS
 
         list_files()
 
