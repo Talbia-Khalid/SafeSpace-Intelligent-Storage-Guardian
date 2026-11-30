@@ -12,6 +12,7 @@ from PIL import Image
 import re
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+import time
 
 # ==========================================================
 # SAFESPACE - ROUNDED CYBERSECURITY INTERFACE
@@ -2617,7 +2618,6 @@ class SafeSpaceApp(ctk.CTk):
     # ==========================================================
     # Emergency Mode
     # ==========================================================
-
     def show_emergency_mode(self):
 
         self.clear_content()
@@ -2630,42 +2630,45 @@ class SafeSpaceApp(ctk.CTk):
             border_color=BORDER
         )
 
-        panel.pack(fill="both", expand=True, padx=5, pady=10)
+        panel.pack(fill="both", expand=True, padx=5, pady=8)
 
         # HEADER
+
         ctk.CTkLabel(
             panel,
             text="CRITICAL SYSTEM PROTECTION",
             font=FONT_TECH,
             text_color=RED
-        ).pack(pady=(20, 5))
+        ).pack(pady=(15, 3))
 
         ctk.CTkLabel(
             panel,
             text="Emergency Mode",
-            font=(FONT, 27, "bold"),
+            font=(FONT, 26, "bold"),
             text_color=TEXT
-        ).pack(pady=5)
+        ).pack(pady=3)
 
         ctk.CTkLabel(
             panel,
             text="Intelligent storage assessment and file protection.",
             font=FONT_BODY,
             text_color=MUTED
-        ).pack(pady=5)
+        ).pack(pady=(0, 5))
 
         # SELECTED FOLDER
+
         folder_label = ctk.CTkLabel(
             panel,
-            text="No folder selected",
+            text="NO FOLDER SELECTED",
             font=FONT_TECH,
             text_color=MUTED,
-            wraplength=700
+            wraplength=750
         )
 
-        folder_label.pack(pady=10)
+        folder_label.pack(pady=5)
 
-        # STORAGE RISK CARD
+        # RISK CARD
+
         risk_card = ctk.CTkFrame(
             panel,
             fg_color="#281D28",
@@ -2674,42 +2677,45 @@ class SafeSpaceApp(ctk.CTk):
             border_color="#59323D"
         )
 
-        risk_card.pack(fill="x", padx=30, pady=8)
+        risk_card.pack(fill="x", padx=25, pady=6)
 
         ctk.CTkLabel(
             risk_card,
             text="OVERALL GUARDIAN RISK",
             font=FONT_TECH,
             text_color=MUTED
-        ).pack(pady=(12, 3))
+        ).pack(pady=(9, 2))
 
         risk_value = ctk.CTkLabel(
             risk_card,
             text="NOT ASSESSED",
-            font=(FONT, 22, "bold"),
+            font=(FONT, 21, "bold"),
             text_color=RED
         )
 
-        risk_value.pack(pady=(3, 12))
-        guardian_score_label = ctk.CTkLabel(
-        risk_card,
-        text="Assessment Score: Not available",
-        font=FONT_TECH,
-        text_color=CYAN
-)
+        risk_value.pack(pady=2)
 
-        guardian_score_label.pack(pady=(0, 12))
+        guardian_score_label = ctk.CTkLabel(
+            risk_card,
+            text="Assessment Score: Not available",
+            font=FONT_TECH,
+            text_color=CYAN
+        )
+
+        guardian_score_label.pack(pady=(2, 9))
 
         # FINDINGS CARDS
+
         findings_frame = ctk.CTkFrame(
             panel,
             fg_color="transparent"
         )
 
-        findings_frame.pack(fill="x", padx=25, pady=8)
+        findings_frame.pack(fill="x", padx=20, pady=5)
 
         findings_frame.grid_columnconfigure(
-            (0, 1, 2), weight=1
+            (0, 1, 2),
+            weight=1
         )
 
         def create_finding_card(title, color, column):
@@ -2717,7 +2723,7 @@ class SafeSpaceApp(ctk.CTk):
             card = ctk.CTkFrame(
                 findings_frame,
                 fg_color=CARD_ALT,
-                corner_radius=14,
+                corner_radius=13,
                 border_width=1,
                 border_color=BORDER
             )
@@ -2726,25 +2732,25 @@ class SafeSpaceApp(ctk.CTk):
                 row=0,
                 column=column,
                 padx=5,
-                pady=5,
+                pady=3,
                 sticky="ew"
             )
 
             ctk.CTkLabel(
                 card,
                 text=title,
-                font=(FONT, 11, "bold"),
+                font=(FONT, 10, "bold"),
                 text_color=MUTED
-            ).pack(pady=(12, 5))
+            ).pack(pady=(8, 2))
 
             value = ctk.CTkLabel(
                 card,
                 text="0",
-                font=(FONT, 23, "bold"),
+                font=(FONT, 22, "bold"),
                 text_color=color
             )
 
-            value.pack(pady=(3, 12))
+            value.pack(pady=(2, 8))
 
             return value
 
@@ -2760,7 +2766,6 @@ class SafeSpaceApp(ctk.CTk):
             "DUPLICATE PAIRS", PURPLE, 2
         )
 
-        # ADDITIONAL INFORMATION
         info_label = ctk.CTkLabel(
             panel,
             text="Potential duplicate savings: Not available",
@@ -2768,52 +2773,320 @@ class SafeSpaceApp(ctk.CTk):
             text_color=CYAN
         )
 
-        info_label.pack(pady=5)
+        info_label.pack(pady=3)
 
-        # RECOMMENDATIONS
-        ctk.CTkLabel(
+        # GUARDIAN RECOMMENDATIONS
+
+        recommendation_header = ctk.CTkFrame(
             panel,
+            fg_color="transparent"
+        )
+
+        recommendation_header.pack(
+            fill="x",
+            padx=25,
+            pady=(7, 3)
+        )
+
+        ctk.CTkLabel(
+            recommendation_header,
             text="GUARDIAN RECOMMENDATIONS",
             font=FONT_TECH,
             text_color=RED
-        ).pack(pady=(8, 5))
+        ).pack(side="left")
 
-        result_box = ctk.CTkTextbox(
+        recommendation_count = ctk.CTkLabel(
+            recommendation_header,
+            text="0 FINDINGS",
+            font=FONT_TECH,
+            text_color=MUTED
+        )
+
+        recommendation_count.pack(side="right")
+
+        # RECOMMENDATION CARDS CONTAINER
+
+        recommendation_frame = ctk.CTkScrollableFrame(
             panel,
-            height=175,
-            corner_radius=14,
             fg_color=BG,
-            text_color=TEXT,
+            corner_radius=14,
+            border_width=1,
+            border_color=BORDER,
+            height=155
+        )
+
+        recommendation_frame.pack(
+            fill="x",
+            padx=25,
+            pady=5
+        )
+
+        recommendation_frame.grid_columnconfigure(
+            (0, 1),
+            weight=1
+        )
+
+        # DISPLAY RECOMMENDATION CARDS
+
+        def display_recommendations(output):
+
+            for widget in recommendation_frame.winfo_children():
+                widget.destroy()
+
+            findings = []
+
+            severity_colors = {
+                "CRITICAL": RED,
+                "HIGH": ORANGE,
+                "MEDIUM": PURPLE,
+                "LOW": ORANGE,
+                "NOTICE": CYAN
+            }
+
+            lines = output.splitlines()
+
+            for index, line in enumerate(lines):
+
+                line = line.strip()
+
+                if not line.startswith("["):
+                    continue
+
+                if "]" not in line:
+                    continue
+
+                severity = line[1:line.find("]")]
+
+                if severity not in severity_colors:
+                    continue
+
+                title = line[line.find("]") + 1:].strip()
+
+                description = ""
+
+                if index + 1 < len(lines):
+                    description = lines[index + 1].strip()
+
+                findings.append({
+                    "severity": severity,
+                    "title": title,
+                    "description": description,
+                    "color": severity_colors[severity]
+                })
+
+            if not findings:
+
+                card = ctk.CTkFrame(
+                    recommendation_frame,
+                    fg_color="#172B26",
+                    corner_radius=12,
+                    border_width=1,
+                    border_color=GREEN
+                )
+
+                card.grid(
+                    row=0,
+                    column=0,
+                    columnspan=2,
+                    sticky="ew",
+                    padx=7,
+                    pady=7
+                )
+
+                ctk.CTkLabel(
+                    card,
+                    text="✓  NO SIGNIFICANT CONCERNS",
+                    font=(FONT, 13, "bold"),
+                    text_color=GREEN
+                ).pack(anchor="w", padx=14, pady=(10, 3))
+
+                ctk.CTkLabel(
+                    card,
+                    text="No significant cleanup concerns were detected.",
+                    font=FONT_BODY,
+                    text_color=TEXT
+                ).pack(anchor="w", padx=14, pady=(2, 10))
+
+                recommendation_count.configure(
+                    text="0 FINDINGS"
+                )
+
+                return
+
+            recommendation_count.configure(
+                text=f"{len(findings)} FINDINGS"
+            )
+
+            for index, finding in enumerate(findings):
+
+                row = index // 2
+                column = index % 2
+
+                card = ctk.CTkFrame(
+                    recommendation_frame,
+                    fg_color=CARD,
+                    corner_radius=12,
+                    border_width=1,
+                    border_color=BORDER
+                )
+
+                card.grid(
+                    row=row,
+                    column=column,
+                    padx=6,
+                    pady=6,
+                    sticky="nsew"
+                )
+
+                # SEVERITY BADGE
+
+                ctk.CTkLabel(
+                    card,
+                    text=finding["severity"],
+                    font=(FONT, 10, "bold"),
+                    text_color=finding["color"],
+                    fg_color=CARD_ALT,
+                    corner_radius=8
+                ).pack(
+                    anchor="w",
+                    padx=10,
+                    pady=(9, 5)
+                )
+
+                # FINDING TITLE
+
+                ctk.CTkLabel(
+                    card,
+                    text=finding["title"],
+                    font=(FONT, 12, "bold"),
+                    text_color=TEXT,
+                    wraplength=330,
+                    justify="left"
+                ).pack(
+                    anchor="w",
+                    padx=10,
+                    pady=3
+                )
+
+                # DESCRIPTION
+
+                ctk.CTkLabel(
+                    card,
+                    text=finding["description"],
+                    font=FONT_BODY,
+                    text_color=MUTED,
+                    wraplength=330,
+                    justify="left"
+                ).pack(
+                    anchor="w",
+                    padx=10,
+                    pady=(2, 10)
+                )
+
+        # TECHNICAL REPORT
+
+        technical_button = ctk.CTkButton(
+            panel,
+            text="▼  VIEW FULL TECHNICAL REPORT",
+            height=36,
+            corner_radius=10,
+            fg_color=CARD_ALT,
+            hover_color=BORDER,
+            text_color=CYAN,
+            font=(FONT, 11, "bold")
+        )
+
+        technical_button.pack(pady=5)
+
+        technical_frame = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
+        )
+
+        technical_box = ctk.CTkTextbox(
+            technical_frame,
+            height=140,
+            corner_radius=12,
+            fg_color=BG,
+            text_color=GREEN,
             font=(MONO, 11),
             border_width=1,
             border_color=BORDER
         )
 
-        result_box.pack(
-            fill="both",
-            expand=True,
-            padx=30,
-            pady=8
+        technical_box.pack(
+            fill="x",
+            padx=25,
+            pady=5
         )
 
-        result_box.insert(
+        technical_box.insert(
             "1.0",
-            "Select a folder and run the Guardian assessment."
+            "The complete Guardian technical report will appear here."
         )
 
-        result_box.configure(state="disabled")
+        technical_box.configure(state="disabled")
+
+        report_visible = {"value": False}
+
+        def toggle_report():
+
+            if report_visible["value"]:
+
+                technical_frame.pack_forget()
+
+                technical_button.configure(
+                    text="▼  VIEW FULL TECHNICAL REPORT"
+                )
+
+                report_visible["value"] = False
+
+            else:
+
+                technical_frame.pack(
+                    fill="x",
+                    padx=5,
+                    pady=3,
+                    after=technical_button
+                )
+
+                technical_button.configure(
+                    text="▲  HIDE TECHNICAL REPORT"
+                )
+
+                report_visible["value"] = True
+
+        technical_button.configure(
+            command=toggle_report
+        )
+
+        # ASSESSMENT STATUS
+
+        assessment_status = ctk.CTkLabel(
+            panel,
+            text="Waiting for Guardian assessment.",
+            font=FONT_TECH,
+            text_color=MUTED
+        )
+
+        assessment_status.pack(pady=3)
 
         selected_folder = {"path": ""}
 
-        # UPDATE RESULT DISPLAY
-        def show_message(message):
+        # UPDATE TECHNICAL REPORT
 
-            result_box.configure(state="normal")
-            result_box.delete("1.0", "end")
-            result_box.insert("1.0", message)
-            result_box.configure(state="disabled")
+        def update_technical_report(message):
+
+            technical_box.configure(state="normal")
+
+            technical_box.delete("1.0", "end")
+
+            technical_box.insert("1.0", message)
+
+            technical_box.configure(state="disabled")
 
         # SELECT FOLDER
+
         def select_folder():
 
             folder_path = filedialog.askdirectory(
@@ -2830,11 +3103,12 @@ class SafeSpaceApp(ctk.CTk):
                 )
 
                 risk_value.configure(
-                    text="NOT ASSESSED"
+                    text="NOT ASSESSED",
+                    text_color=RED
                 )
 
                 guardian_score_label.configure(
-                  text="Assessment Score: Not available"
+                    text="Assessment Score: Not available"
                 )
 
                 empty_value.configure(text="0")
@@ -2845,29 +3119,42 @@ class SafeSpaceApp(ctk.CTk):
                     text="Potential duplicate savings: Not available"
                 )
 
-                show_message(
-                    "Folder selected successfully.\n\n"
-                    "Click RUN EMERGENCY SCAN to start assessment."
+                recommendation_count.configure(
+                    text="0 FINDINGS"
                 )
 
-        # RUN SCAN
+                display_recommendations("")
+
+                assessment_status.configure(
+                    text="Folder selected. Ready for assessment.",
+                    text_color=CYAN
+                )
+
+                update_technical_report(
+                    "No assessment has been performed yet."
+                )
+
+        # RUN GUARDIAN ASSESSMENT
+
         def run_emergency_scan():
 
             folder_path = selected_folder["path"]
 
             if not folder_path:
 
-                show_message(
-                    "Please select a folder before starting the scan."
+                messagebox.showwarning(
+                    "Select Folder",
+                    "Please select a folder before starting the assessment."
                 )
+
                 return
 
-            show_message(
-                "Checking system storage...\n"
-                "Analyzing cleanup findings...\n"
-                "Checking duplicate files...\n"
-                "Generating Guardian recommendations..."
+            assessment_status.configure(
+                text="Guardian assessment running...",
+                text_color=ORANGE
             )
+
+            display_recommendations("")
 
             project_path = os.path.dirname(
                 os.path.dirname(os.path.abspath(__file__))
@@ -2887,18 +3174,32 @@ class SafeSpaceApp(ctk.CTk):
                     timeout=30
                 )
 
-                if result.returncode != 0:
-
-                    show_message(
-                        "Emergency scan failed.\n\n"
-                        + result.stderr
-                        + result.stdout
-                    )
-                    return
-
                 output = result.stdout
 
-                # STORAGE RISK
+                complete_report = output
+
+                if result.stderr:
+                    complete_report += (
+                        "\n\nWARNINGS:\n" + result.stderr
+                    )
+
+                update_technical_report(complete_report)
+
+                if result.returncode != 0:
+
+                    assessment_status.configure(
+                        text="Guardian assessment failed.",
+                        text_color=RED
+                    )
+
+                    messagebox.showerror(
+                        "Assessment Error",
+                        "The Guardian assessment could not be completed.\n"
+                        "Open the technical report for details."
+                    )
+
+                    return
+
                 # OVERALL GUARDIAN RISK
 
                 if "OVERALL GUARDIAN RISK: CRITICAL" in output:
@@ -2926,7 +3227,7 @@ class SafeSpaceApp(ctk.CTk):
                     text_color=risk_color
                 )
 
-                # GUARDIAN ASSESSMENT SCORE
+                # GUARDIAN SCORE
 
                 score = "Not available"
 
@@ -2935,6 +3236,7 @@ class SafeSpaceApp(ctk.CTk):
                     if line.strip().startswith(
                         "Guardian Assessment Score:"
                     ):
+
                         score = line.split(":", 1)[1].strip()
                         break
 
@@ -2942,17 +3244,15 @@ class SafeSpaceApp(ctk.CTk):
                     text="Assessment Score: " + score
                 )
 
-                # EXTRACT COUNTS
+                # EXTRACT FINDING COUNTS
+
                 def extract_number(label):
 
                     for line in output.splitlines():
 
                         if line.strip().startswith(label):
 
-                            try:
-                                return line.split(":", 1)[1].strip()
-                            except IndexError:
-                                return "0"
+                            return line.split(":", 1)[1].strip()
 
                     return "0"
 
@@ -2976,113 +3276,95 @@ class SafeSpaceApp(ctk.CTk):
                     text="Potential duplicate savings: " + savings
                 )
 
-                # SHOW RECOMMENDATIONS
-                recommendation_start = output.find(
-                    "[3] INTELLIGENT GUARDIAN RECOMMENDATIONS"
+                # DISPLAY INTERACTIVE RECOMMENDATIONS
+
+                display_recommendations(output)
+
+                assessment_status.configure(
+                    text="✓ GUARDIAN ASSESSMENT COMPLETE  •  READ ONLY",
+                    text_color=GREEN
                 )
-
-                recommendation_end = output.find(
-                    "GUARDIAN ASSESSMENT COMPLETE"
-                )
-
-                if recommendation_start != -1:
-
-                    if recommendation_end != -1:
-
-                        recommendations = output[
-                            recommendation_start:recommendation_end
-                        ]
-
-                    else:
-
-                        recommendations = output[
-                            recommendation_start:
-                        ]
-
-                else:
-
-                    recommendations = output
-
-                show_message(
-                    "GUARDIAN ASSESSMENT RESULTS\n"
-                    "====================================\n\n"
-                    + recommendations
-                    + "\n====================================\n"
-                    "No files have been automatically deleted."
-                )
-
-                if result.stderr:
-
-                    result_box.configure(state="normal")
-                    result_box.insert(
-                        "end",
-                        "\nWarnings:\n" + result.stderr
-                    )
-                    result_box.configure(state="disabled")
 
             except subprocess.TimeoutExpired:
 
-                show_message(
-                    "Error: Emergency scan took too long."
+                assessment_status.configure(
+                    text="Assessment timed out.",
+                    text_color=RED
+                )
+
+                update_technical_report(
+                    "Error: Emergency assessment took too long."
                 )
 
             except Exception as error:
 
-                show_message(
+                assessment_status.configure(
+                    text="Assessment failed.",
+                    text_color=RED
+                )
+
+                update_technical_report(
                     f"Error: {error}"
                 )
 
         # BUTTONS
-        ctk.CTkButton(
+
+        button_frame = ctk.CTkFrame(
             panel,
-            text="SELECT FOLDER",
-            height=42,
-            corner_radius=13,
-            fg_color="#422832",
-            hover_color="#59323D",
-            text_color="#FFFFFF",
-            font=(FONT, 12, "bold"),
-            command=select_folder
-        ).pack(pady=5)
+            fg_color="transparent"
+        )
+
+        button_frame.pack(pady=5)
 
         ctk.CTkButton(
-            panel,
+            button_frame,
+            text="SELECT FOLDER",
+            width=155,
+            height=42,
+            corner_radius=12,
+            fg_color="#422832",
+            hover_color="#59323D",
+            text_color=TEXT,
+            font=(FONT, 12, "bold"),
+            command=select_folder
+        ).pack(side="left", padx=5)
+
+        ctk.CTkButton(
+            button_frame,
             text="RUN GUARDIAN ASSESSMENT",
-            height=46,
-            width=250,
-            corner_radius=14,
+            width=235,
+            height=42,
+            corner_radius=12,
             fg_color=RED,
             hover_color="#D94D61",
             text_color="#FFFFFF",
-            font=(FONT, 13, "bold"),
+            font=(FONT, 12, "bold"),
             command=run_emergency_scan
-        ).pack(pady=8)
+        ).pack(side="left", padx=5)
 
         ctk.CTkLabel(
             panel,
-            text="SafeSpace recommends actions but never deletes files automatically.",
-            font=(FONT, 11),
-            text_color=MUTED,
-            wraplength=650
-        ).pack(pady=5)
+            text="SAFEGUARD ACTIVE  •  NO FILES ARE AUTOMATICALLY DELETED",
+            font=FONT_TECH,
+            text_color=GREEN
+        ).pack(pady=4)
 
         ctk.CTkButton(
             panel,
             text="←  BACK TO DASHBOARD",
-            height=40,
-            corner_radius=14,
+            height=38,
+            corner_radius=12,
             fg_color=CARD_ALT,
             hover_color=BORDER,
             text_color=TEXT,
-            font=(FONT, 12, "bold"),
+            font=(FONT, 11, "bold"),
             command=lambda: self.open_page("Dashboard")
-        ).pack(pady=(5, 15))
+        ).pack(pady=(3, 10))
 
 
     # ==========================================================
-    # ACTIVITY MONITOR
+    # Activity Monitor
     # ==========================================================
-
     def show_activity_monitor(self):
 
         self.clear_content()
@@ -3094,39 +3376,45 @@ class SafeSpaceApp(ctk.CTk):
             border_width=1,
             border_color=BORDER
         )
+        panel.pack(fill="both", expand=True, padx=5, pady=8)
 
-        panel.pack(fill="both", expand=True, padx=5, pady=10)
+        # --------------------------------------------------
+        # HEADER
+        # --------------------------------------------------
 
         ctk.CTkLabel(
             panel,
-            text="REAL-TIME FILE SYSTEM MONITORING",
+            text="REAL-TIME FILE SYSTEM INTELLIGENCE",
             font=FONT_TECH,
             text_color=GREEN
-        ).pack(pady=(30, 8))
+        ).pack(pady=(15, 2))
 
         ctk.CTkLabel(
             panel,
             text="Activity Monitor",
-            font=(FONT, 27, "bold"),
+            font=(FONT, 25, "bold"),
             text_color=TEXT
-        ).pack(pady=8)
+        ).pack(pady=2)
 
         ctk.CTkLabel(
             panel,
-            text="Monitor file activities inside your selected folder.",
+            text="Track file changes as they happen.",
             font=FONT_BODY,
             text_color=MUTED
-        ).pack(pady=5)
+        ).pack(pady=(0, 8))
+
+        # --------------------------------------------------
+        # SELECTED FOLDER AND STATUS
+        # --------------------------------------------------
 
         folder_label = ctk.CTkLabel(
             panel,
-            text="No folder selected",
+            text="NO FOLDER SELECTED",
             font=FONT_TECH,
-            text_color=MUTED,
-            wraplength=650
+            text_color=CYAN,
+            wraplength=750
         )
-
-        folder_label.pack(pady=12)
+        folder_label.pack(pady=3)
 
         status_label = ctk.CTkLabel(
             panel,
@@ -3134,50 +3422,330 @@ class SafeSpaceApp(ctk.CTk):
             font=(FONT, 12, "bold"),
             text_color=RED
         )
+        status_label.pack(pady=3)
 
-        status_label.pack(pady=5)
+        # --------------------------------------------------
+        # STATISTICS CARDS
+        # --------------------------------------------------
 
-        result_box = ctk.CTkTextbox(
+        stats_frame = ctk.CTkFrame(
             panel,
-            width=700,
-            height=250,
-            corner_radius=16,
-            fg_color=BG,
-            text_color=GREEN,
-            font=(MONO, 12),
-            border_width=1,
+            fg_color="transparent"
+        )
+        stats_frame.pack(fill="x", padx=20, pady=8)
+
+        stats_frame.grid_columnconfigure(
+            (0, 1, 2, 3),
+            weight=1
+        )
+
+        statistics = {
+            "total": 0,
+            "created": 0,
+            "modified": 0,
+            "deleted": 0
+        }
+
+        stat_labels = {}
+
+        stat_details = [
+            ("total", "TOTAL EVENTS", BLUE),
+            ("created", "CREATED", GREEN),
+            ("modified", "MODIFIED", CYAN),
+            ("deleted", "DELETED", RED)
+        ]
+
+        for column, (key, title, color) in enumerate(stat_details):
+
+            card = ctk.CTkFrame(
+                stats_frame,
+                fg_color=CARD_ALT,
+                corner_radius=14,
+                border_width=1,
+                border_color=BORDER
+            )
+            card.grid(
+                row=0,
+                column=column,
+                padx=5,
+                sticky="nsew"
+            )
+
+            ctk.CTkLabel(
+                card,
+                text=title,
+                font=(FONT, 10, "bold"),
+                text_color=color
+            ).pack(pady=(10, 2))
+
+            number = ctk.CTkLabel(
+                card,
+                text="0",
+                font=(FONT, 25, "bold"),
+                text_color=TEXT
+            )
+            number.pack(pady=(0, 10))
+
+            stat_labels[key] = number
+
+        def update_statistics():
+
+            for key in statistics:
+                stat_labels[key].configure(
+                    text=str(statistics[key])
+                )
+
+        # --------------------------------------------------
+        # ACTIVITY HISTORY
+        # --------------------------------------------------
+
+        activity_records = []
+
+        feed_header = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
+        )
+        feed_header.pack(fill="x", padx=25, pady=(5, 2))
+
+        ctk.CTkLabel(
+            feed_header,
+            text="LIVE ACTIVITY FEED",
+            font=FONT_TECH,
+            text_color=GREEN
+        ).pack(side="left")
+
+        activity_count_label = ctk.CTkLabel(
+            feed_header,
+            text="0 RECORDS",
+            font=FONT_TECH,
+            text_color=MUTED
+        )
+        activity_count_label.pack(side="right")
+
+        # --------------------------------------------------
+        # SEARCH AND FILTERS
+        # --------------------------------------------------
+
+        filter_frame = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
+        )
+        filter_frame.pack(fill="x", padx=25, pady=5)
+
+        search_entry = ctk.CTkEntry(
+            filter_frame,
+            placeholder_text="Search file name...",
+            height=36,
+            corner_radius=10,
+            font=FONT_BODY,
             border_color=BORDER
         )
-
-        result_box.pack(fill="x", padx=35, pady=15)
-
-        result_box.insert(
-            "1.0",
-            "Select a folder and start monitoring.\n"
+        search_entry.pack(
+            side="left",
+            fill="x",
+            expand=True,
+            padx=(0, 8)
         )
 
-        result_box.configure(state="disabled")
+        category_filter = ctk.CTkOptionMenu(
+            filter_frame,
+            values=[
+                "All Events",
+                "Created",
+                "Modified",
+                "Deleted",
+                "System"
+            ],
+            width=145,
+            height=36,
+            fg_color=CARD_ALT,
+            button_color=GREEN,
+            button_hover_color="#2DBB85",
+            text_color=TEXT,
+            font=FONT_BODY,
+            command=lambda choice: render_feed()
+        )
+        category_filter.pack(side="right")
+
+        # --------------------------------------------------
+        # SCROLLABLE ACTIVITY FEED
+        # --------------------------------------------------
+
+        feed_frame = ctk.CTkScrollableFrame(
+          panel,
+          fg_color=BG,
+          corner_radius=15,
+          border_width=1,
+          border_color=BORDER,
+          height=110
+       )
+
+        feed_frame.pack(
+          fill="x",
+          expand=False,
+          padx=25,
+          pady=5
+       )
+
+        def render_feed():
+
+            for widget in feed_frame.winfo_children():
+                widget.destroy()
+
+            search_text = search_entry.get().lower().strip()
+            selected_filter = category_filter.get()
+
+            visible_records = []
+
+            for record in activity_records:
+
+                if (
+                    selected_filter != "All Events"
+                    and record["type"] != selected_filter
+                ):
+                    continue
+
+                if search_text and search_text not in record["message"].lower():
+                    continue
+
+                visible_records.append(record)
+
+            activity_count_label.configure(
+                text=f"{len(visible_records)} RECORDS"
+            )
+
+            if not visible_records:
+
+                ctk.CTkLabel(
+                    feed_frame,
+                    text="No matching activity records.",
+                    font=FONT_BODY,
+                    text_color=MUTED
+                ).pack(pady=25)
+
+                return
+
+            for record in reversed(visible_records):
+
+                colors = {
+                    "Created": GREEN,
+                    "Modified": CYAN,
+                    "Deleted": RED,
+                    "System": PURPLE
+                }
+
+                color = colors.get(record["type"], GREEN)
+
+                row = ctk.CTkFrame(
+                    feed_frame,
+                    fg_color=CARD,
+                    corner_radius=10,
+                    border_width=1,
+                    border_color=BORDER
+                )
+                row.pack(
+                    fill="x",
+                    padx=5,
+                    pady=4
+                )
+
+                left = ctk.CTkFrame(
+                    row,
+                    fg_color="transparent"
+                )
+                left.pack(
+                    side="left",
+                    fill="x",
+                    expand=True,
+                    padx=12,
+                    pady=8
+                )
+
+                ctk.CTkLabel(
+                    left,
+                    text=record["type"].upper(),
+                    font=(FONT, 10, "bold"),
+                    text_color=color
+                ).pack(anchor="w")
+
+                ctk.CTkLabel(
+                    left,
+                    text=record["message"],
+                    font=(MONO, 11),
+                    text_color=TEXT,
+                    wraplength=570,
+                    justify="left"
+                ).pack(anchor="w", pady=(3, 0))
+
+                ctk.CTkLabel(
+                    row,
+                    text=record["time"],
+                    font=(MONO, 10),
+                    text_color=MUTED
+                ).pack(
+                    side="right",
+                    padx=12
+                )
+
+        search_entry.bind(
+            "<KeyRelease>",
+            lambda event: render_feed()
+        )
+
+        # --------------------------------------------------
+        # ADD ACTIVITY RECORD
+        # --------------------------------------------------
+
+        def add_record(message):
+
+            message = message.strip()
+
+            if not message:
+                return
+
+            event_type = "System"
+
+            if message.startswith("[FILE CREATED]"):
+                event_type = "Created"
+                statistics["created"] += 1
+
+            elif message.startswith("[FILE MODIFIED]"):
+                event_type = "Modified"
+                statistics["modified"] += 1
+
+            elif message.startswith("[FILE DELETED]"):
+                event_type = "Deleted"
+                statistics["deleted"] += 1
+
+            if event_type != "System":
+                statistics["total"] += 1
+
+            record = {
+                "type": event_type,
+                "message": message,
+                "time": time.strftime("%H:%M:%S")
+            }
+
+            activity_records.append(record)
+
+            update_statistics()
+
+            if not monitor_paused["value"]:
+                render_feed()
+
+        # --------------------------------------------------
+        # MONITORING VARIABLES
+        # --------------------------------------------------
 
         selected_folder = {"path": ""}
         test_file = {"path": None}
 
-        # Background monitoring variables
+        monitor_paused = {"value": False}
 
         self.monitor_process = None
         self.monitor_queue = queue.Queue()
         self.monitor_thread = None
         self.monitor_after_id = None
-
-        # --------------------------------------------------
-        # DISPLAY MESSAGE
-        # --------------------------------------------------
-
-        def add_message(message):
-
-            result_box.configure(state="normal")
-            result_box.insert("end", message + "\n")
-            result_box.see("end")
-            result_box.configure(state="disabled")
 
         # --------------------------------------------------
         # SELECT FOLDER
@@ -3186,7 +3754,10 @@ class SafeSpaceApp(ctk.CTk):
         def select_folder():
 
             if self.monitor_process is not None:
-                add_message("Stop monitoring before changing folders.")
+                messagebox.showwarning(
+                    "Monitoring Active",
+                    "Please stop monitoring before changing folders."
+                )
                 return
 
             folder_path = filedialog.askdirectory(
@@ -3199,19 +3770,19 @@ class SafeSpaceApp(ctk.CTk):
 
                 folder_label.configure(
                     text=folder_path,
-                    text_color=GREEN
+                    text_color=CYAN
                 )
 
-                result_box.configure(state="normal")
-                result_box.delete("1.0", "end")
+                activity_records.clear()
 
-                result_box.insert(
-                    "1.0",
-                    "Folder selected successfully.\n"
-                    "Click START MONITORING to begin."
-                )
+                for key in statistics:
+                    statistics[key] = 0
 
-                result_box.configure(state="disabled")
+                update_statistics()
+                render_feed()
+
+                add_record("Folder selected successfully.")
+                add_record("Click START MONITORING to begin.")
 
         # --------------------------------------------------
         # READ BACKGROUND OUTPUT
@@ -3224,7 +3795,9 @@ class SafeSpaceApp(ctk.CTk):
                     self.monitor_queue.put(line.rstrip())
 
             except Exception as error:
-                self.monitor_queue.put(f"Monitor error: {error}")
+                self.monitor_queue.put(
+                    f"Monitor error: {error}"
+                )
 
         # --------------------------------------------------
         # CHECK MONITORING EVENTS
@@ -3241,7 +3814,7 @@ class SafeSpaceApp(ctk.CTk):
                     message = self.monitor_queue.get_nowait()
 
                     if message:
-                        add_message(message)
+                        add_record(message)
 
                 except queue.Empty:
                     break
@@ -3251,6 +3824,7 @@ class SafeSpaceApp(ctk.CTk):
                 return_code = self.monitor_process.returncode
 
                 self.monitor_process = None
+                monitor_paused["value"] = False
 
                 status_label.configure(
                     text="● MONITORING STOPPED",
@@ -3259,8 +3833,12 @@ class SafeSpaceApp(ctk.CTk):
 
                 start_button.configure(state="normal")
                 stop_button.configure(state="disabled")
+                pause_button.configure(
+                    text="PAUSE DISPLAY",
+                    state="disabled"
+                )
 
-                add_message(
+                add_record(
                     f"Monitoring process ended. Exit code: {return_code}"
                 )
 
@@ -3281,7 +3859,7 @@ class SafeSpaceApp(ctk.CTk):
 
             if not folder_path:
 
-                add_message("Please select a folder first.")
+                add_record("Please select a folder first.")
                 return
 
             project_path = os.path.dirname(
@@ -3290,9 +3868,13 @@ class SafeSpaceApp(ctk.CTk):
 
             try:
 
-                result_box.configure(state="normal")
-                result_box.delete("1.0", "end")
-                result_box.configure(state="disabled")
+                activity_records.clear()
+
+                for key in statistics:
+                    statistics[key] = 0
+
+                update_statistics()
+                render_feed()
 
                 self.monitor_queue = queue.Queue()
 
@@ -3311,6 +3893,8 @@ class SafeSpaceApp(ctk.CTk):
 
                 self.monitor_process = process
 
+                monitor_paused["value"] = False
+
                 self.monitor_thread = threading.Thread(
                     target=read_monitor_output,
                     args=(process,),
@@ -3326,8 +3910,12 @@ class SafeSpaceApp(ctk.CTk):
 
                 start_button.configure(state="disabled")
                 stop_button.configure(state="normal")
+                pause_button.configure(
+                    text="PAUSE DISPLAY",
+                    state="normal"
+                )
 
-                add_message("Starting folder activity monitoring...")
+                add_record("Monitoring session started.")
 
                 self.monitor_after_id = self.after(
                     100,
@@ -3343,7 +3931,7 @@ class SafeSpaceApp(ctk.CTk):
                     text_color=RED
                 )
 
-                add_message(f"Error: {error}")
+                add_record(f"Error: {error}")
 
         # --------------------------------------------------
         # STOP MONITORING
@@ -3364,27 +3952,157 @@ class SafeSpaceApp(ctk.CTk):
 
                     stop_button.configure(state="disabled")
 
-                    add_message("Stopping monitoring...")
+                    add_record("Stopping monitoring...")
 
                 except Exception as error:
 
-                    add_message(f"Error stopping monitor: {error}")
+                    add_record(f"Error stopping monitor: {error}")
 
         # --------------------------------------------------
-        # BUILT-IN ACTIVITY TESTING
+        # PAUSE / RESUME DISPLAY
+        # --------------------------------------------------
+
+        def toggle_pause():
+
+            if self.monitor_process is None:
+                return
+
+            if not monitor_paused["value"]:
+
+                monitor_paused["value"] = True
+
+                pause_button.configure(
+                    text="RESUME DISPLAY",
+                    fg_color=ORANGE,
+                    hover_color="#D99543"
+                )
+
+                status_label.configure(
+                    text="● MONITORING ACTIVE — DISPLAY PAUSED",
+                    text_color=ORANGE
+                )
+
+                add_record("Activity display paused.")
+
+            else:
+
+                monitor_paused["value"] = False
+
+                pause_button.configure(
+                    text="PAUSE DISPLAY",
+                    fg_color=CARD_ALT,
+                    hover_color=BORDER
+                )
+
+                status_label.configure(
+                    text="● MONITORING ACTIVE",
+                    text_color=GREEN
+                )
+
+                render_feed()
+
+        # --------------------------------------------------
+        # CLEAR ACTIVITY
+        # --------------------------------------------------
+
+        def clear_activity():
+
+            activity_records.clear()
+
+            for key in statistics:
+                statistics[key] = 0
+
+            update_statistics()
+            render_feed()
+
+            add_record("Activity display cleared.")
+
+        # --------------------------------------------------
+        # EXPORT ACTIVITY LOG
+        # --------------------------------------------------
+
+        def export_log():
+
+            if not activity_records:
+                messagebox.showinfo(
+                    "Export Activity",
+                    "There are no activity records to export."
+                )
+                return
+
+            file_path = filedialog.asksaveasfilename(
+                title="Export Activity Log",
+                defaultextension=".txt",
+                filetypes=[
+                    ("Text Files", "*.txt"),
+                    ("All Files", "*.*")
+                ],
+                initialfile="SafeSpace_Activity_Log.txt"
+            )
+
+            if not file_path:
+                return
+
+            try:
+
+                with open(file_path, "w") as file:
+
+                    file.write("SAFESPACE ACTIVITY MONITOR\n")
+                    file.write("=" * 45 + "\n")
+                    file.write(
+                        "Folder: " + selected_folder["path"] + "\n\n"
+                    )
+
+                    file.write(
+                        f"Total Events: {statistics['total']}\n"
+                    )
+                    file.write(
+                        f"Created: {statistics['created']}\n"
+                    )
+                    file.write(
+                        f"Modified: {statistics['modified']}\n"
+                    )
+                    file.write(
+                        f"Deleted: {statistics['deleted']}\n\n"
+                    )
+
+                    file.write("ACTIVITY HISTORY\n")
+                    file.write("=" * 45 + "\n")
+
+                    for record in activity_records:
+
+                        file.write(
+                            f"[{record['time']}] "
+                            f"[{record['type'].upper()}] "
+                            f"{record['message']}\n"
+                        )
+
+                messagebox.showinfo(
+                    "Export Successful",
+                    "Activity log saved successfully."
+                )
+
+            except Exception as error:
+
+                messagebox.showerror(
+                    "Export Error",
+                    str(error)
+                )
+
+        # --------------------------------------------------
+        # BUILT-IN TESTING
         # --------------------------------------------------
 
         def create_test_file():
 
-            if self.monitor_process is None or self.monitor_process.poll() is not None:
-                add_message("Start monitoring before testing.")
+            if (
+                self.monitor_process is None
+                or self.monitor_process.poll() is not None
+            ):
+                add_record("Start monitoring before testing.")
                 return
 
             folder_path = selected_folder["path"]
-
-            if not folder_path:
-                add_message("Please select a folder first.")
-                return
 
             file_path = os.path.join(
                 folder_path,
@@ -3392,94 +4110,134 @@ class SafeSpaceApp(ctk.CTk):
             )
 
             try:
+
                 with open(file_path, "x") as file:
                     file.write("SafeSpace Activity Monitor Test\n")
 
                 test_file["path"] = file_path
-                add_message("Test file created successfully.")
+
+                add_record("Test file created successfully.")
 
             except FileExistsError:
-                add_message("Test file already exists. Delete it first.")
+
+                add_record("Test file already exists. Delete it first.")
 
             except Exception as error:
-                add_message(f"Create error: {error}")
+
+                add_record(f"Create error: {error}")
 
         def modify_test_file():
 
             if not test_file["path"]:
-                add_message("Create a test file first.")
+                add_record("Create a test file first.")
                 return
 
-            if self.monitor_process is None or self.monitor_process.poll() is not None:
-                add_message("Start monitoring before testing.")
+            if (
+                self.monitor_process is None
+                or self.monitor_process.poll() is not None
+            ):
+                add_record("Start monitoring before testing.")
                 return
 
             try:
+
                 with open(test_file["path"], "a") as file:
                     file.write("SafeSpace test file modified.\n")
 
-                add_message("Test file modified successfully.")
+                add_record("Test file modified successfully.")
 
             except Exception as error:
-                add_message(f"Modify error: {error}")
+
+                add_record(f"Modify error: {error}")
 
         def delete_test_file():
 
             if not test_file["path"]:
-                add_message("No test file created by this session.")
+                add_record("No test file created by this session.")
                 return
 
-            if self.monitor_process is None or self.monitor_process.poll() is not None:
-                add_message("Start monitoring before testing.")
+            if (
+                self.monitor_process is None
+                or self.monitor_process.poll() is not None
+            ):
+                add_record("Start monitoring before testing.")
                 return
 
             try:
+
                 os.remove(test_file["path"])
 
                 test_file["path"] = None
 
-                add_message("Test file deleted successfully.")
+                add_record("Test file deleted successfully.")
 
             except Exception as error:
-                add_message(f"Delete error: {error}")
+
+                add_record(f"Delete error: {error}")
 
         # --------------------------------------------------
-        # BUTTONS
+        # MAIN CONTROL BUTTONS
         # --------------------------------------------------
 
-        ctk.CTkButton(
-            panel,
-            text="SELECT FOLDER",
-            height=43,
-            corner_radius=14,
-            fg_color="#20352F",
-            hover_color="#2B493D",
-            text_color=GREEN,
-            font=(FONT, 12, "bold"),
-            command=select_folder
-        ).pack(pady=6)
-
-        buttons = ctk.CTkFrame(
+        control_frame = ctk.CTkFrame(
             panel,
             fg_color="transparent"
         )
+        control_frame.pack(pady=5)
 
-        buttons.pack(pady=8)
+        ctk.CTkButton(
+            control_frame,
+            text="SELECT FOLDER",
+            width=145,
+            height=40,
+            corner_radius=12,
+            fg_color=CARD_ALT,
+            hover_color=BORDER,
+            text_color=CYAN,
+            command=select_folder
+        ).pack(side="left", padx=4)
 
         start_button = ctk.CTkButton(
-            buttons,
+            control_frame,
             text="START MONITORING",
-            height=46,
-            width=190,
-            corner_radius=14,
+            width=165,
+            height=40,
+            corner_radius=12,
             fg_color=GREEN,
             hover_color="#2DBB85",
             text_color="#FFFFFF",
-            font=(FONT, 12, "bold"),
             command=start_monitoring
         )
+        start_button.pack(side="left", padx=4)
 
-        start_button.pack(side="left", padx=6)
+        stop_button = ctk.CTkButton(
+            control_frame,
+            text="STOP",
+            width=90,
+            height=40,
+            corner_radius=12,
+            fg_color=RED,
+            hover_color="#D94D61",
+            text_color="#FFFFFF",
+            command=stop_monitoring,
+            state="disabled"
+        )
+        stop_button.pack(side="left", padx=4)
+
+        pause_button = ctk.CTkButton(
+            control_frame,
+            text="PAUSE DISPLAY",
+            width=135,
+            height=40,
+            corner_radius=12,
+            fg_color=CARD_ALT,
+            hover_color=BORDER,
+            text_color=ORANGE,
+            command=toggle_pause,
+            state="disabled"
+        )
+        pause_button.pack(side="left", padx=4)
+
         # --------------------------------------------------
         # TESTING BUTTONS
         # --------------------------------------------------
@@ -3488,76 +4246,97 @@ class SafeSpaceApp(ctk.CTk):
             panel,
             fg_color="transparent"
         )
-
-        test_buttons.pack(pady=12)
+        test_buttons.pack(pady=5)
 
         ctk.CTkButton(
             test_buttons,
             text="CREATE TEST FILE",
-            width=170,
-            height=42,
-            corner_radius=12,
+            width=145,
+            height=36,
+            corner_radius=11,
             fg_color="#20352F",
             hover_color="#2B493D",
             text_color=GREEN,
-            font=(FONT, 11, "bold"),
+            font=(FONT, 10, "bold"),
             command=create_test_file
-        ).pack(side="left", padx=5)
+        ).pack(side="left", padx=4)
 
         ctk.CTkButton(
             test_buttons,
             text="MODIFY TEST FILE",
-            width=170,
-            height=42,
-            corner_radius=12,
+            width=145,
+            height=36,
+            corner_radius=11,
             fg_color="#26364F",
             hover_color="#354D70",
             text_color=BLUE,
-            font=(FONT, 11, "bold"),
+            font=(FONT, 10, "bold"),
             command=modify_test_file
-        ).pack(side="left", padx=5)
+        ).pack(side="left", padx=4)
 
         ctk.CTkButton(
             test_buttons,
             text="DELETE TEST FILE",
-            width=170,
-            height=42,
-            corner_radius=12,
+            width=145,
+            height=36,
+            corner_radius=11,
             fg_color="#422832",
             hover_color="#59323D",
             text_color=RED,
-            font=(FONT, 11, "bold"),
+            font=(FONT, 10, "bold"),
             command=delete_test_file
-        ).pack(side="left", padx=5)
+        ).pack(side="left", padx=4)
 
-        stop_button = ctk.CTkButton(
-            buttons,
-            text="STOP MONITORING",
-            height=46,
-            width=190,
-            corner_radius=14,
-            fg_color=RED,
-            hover_color="#D94D61",
-            text_color="#FFFFFF",
-            font=(FONT, 12, "bold"),
-            command=stop_monitoring,
-            state="disabled"
+        # --------------------------------------------------
+        # EXTRA ACTIONS
+        # --------------------------------------------------
+
+        extra_buttons = ctk.CTkFrame(
+            panel,
+            fg_color="transparent"
         )
-
-        stop_button.pack(side="left", padx=6)
+        extra_buttons.pack(pady=3)
 
         ctk.CTkButton(
-            panel,
-            text="←  BACK TO DASHBOARD",
-            height=42,
-            corner_radius=14,
+            extra_buttons,
+            text="CLEAR ACTIVITY",
+            width=130,
+            height=34,
+            corner_radius=10,
+            fg_color=CARD_ALT,
+            hover_color=BORDER,
+            text_color=ORANGE,
+            font=(FONT, 10, "bold"),
+            command=clear_activity
+        ).pack(side="left", padx=4)
+
+        ctk.CTkButton(
+            extra_buttons,
+            text="EXPORT LOG",
+            width=130,
+            height=34,
+            corner_radius=10,
+            fg_color=CARD_ALT,
+            hover_color=BORDER,
+            text_color=CYAN,
+            font=(FONT, 10, "bold"),
+            command=export_log
+        ).pack(side="left", padx=4)
+
+        ctk.CTkButton(
+            extra_buttons,
+            text="← DASHBOARD",
+            width=130,
+            height=34,
+            corner_radius=10,
             fg_color=CARD_ALT,
             hover_color=BORDER,
             text_color=TEXT,
-            font=(FONT, 12, "bold"),
+            font=(FONT, 10, "bold"),
             command=lambda: self.open_page("Dashboard")
-        ).pack(pady=(10, 25))
+        ).pack(side="left", padx=4)
 
+        render_feed()
 
     # ==========================================================
     # RECOVERY VAULT
