@@ -137,6 +137,24 @@ class SafeSpaceApp(ctk.CTk):
             text_color=MUTED
         ).pack(anchor="w", padx=22, pady=(0, 25))
 
+
+         # Scrollable navigation area
+
+        self.nav_container = ctk.CTkScrollableFrame(
+            self.sidebar,
+            fg_color="transparent",
+            corner_radius=0,
+            scrollbar_button_color="#283549",
+            scrollbar_button_hover_color="#3B506A"
+        )
+
+        self.nav_container.pack(
+            fill="both",
+            expand=True,
+            padx=0,
+            pady=0
+        )  
+
         self.add_section("WORKSPACE")
         self.add_nav("Dashboard", "◈", BLUE)
 
@@ -185,7 +203,7 @@ class SafeSpaceApp(ctk.CTk):
     def add_section(self, title):
 
         ctk.CTkLabel(
-            self.sidebar,
+            self.nav_container,
             text=title,
             font=(MONO, 9, "bold"),
             text_color="#66768B"
@@ -194,7 +212,7 @@ class SafeSpaceApp(ctk.CTk):
     def add_nav(self, name, icon, color):
 
         button = ctk.CTkButton(
-            self.sidebar,
+                self.nav_container,
             text=f"{icon}   {name}",
             height=37,
             corner_radius=10,
