@@ -51,7 +51,7 @@ void emergency_mode(char path[])
     else if (percentage >= 70)
     {
         printf("\nRISK LEVEL: NOTICE\n");
-        printf("Storage usage is increasing.\n");
+        printf("System storage usage is above the normal threshold.\n");
     }
     else
     {
@@ -96,54 +96,99 @@ void emergency_mode(char path[])
     printf("Potential duplicate savings: %.2f MB\n",
            duplicate_savings / (1024.0 * 1024));
 
-    /* COMBINED GUARDIAN ASSESSMENT */
+    /* FOLDER-SPECIFIC GUARDIAN ASSESSMENT */
 
-    printf("\n[3] COMBINED GUARDIAN ASSESSMENT\n");
+    printf("\n[3] FOLDER-SPECIFIC GUARDIAN ASSESSMENT\n");
 
-    double guardian_score = percentage;
+    int duplicate_points = duplicate_pairs * 5;
+    if (duplicate_points > 25)
+        duplicate_points = 25;
 
-    if (duplicate_pairs > 0)
-        guardian_score += 2;
+    int temporary_points = cleanup.temporary_files * 4;
+    if (temporary_points > 20)
+        temporary_points = 20;
 
-    if (cleanup.temporary_files > 0)
-        guardian_score += 2;
+    int empty_points = cleanup.empty_files;
+    if (empty_points > 10)
+        empty_points = 10;
 
-    if (cleanup.empty_files > 0)
-        guardian_score += 2;
+    int large_points = cleanup.large_files * 2;
+    if (large_points > 10)
+        large_points = 10;
 
-    if (cleanup.large_files > 0)
-        guardian_score += 2;
+    int inaccessible_points = cleanup.inaccessible_paths * 5;
+    if (inaccessible_points > 20)
+        inaccessible_points = 20;
 
-    if (cleanup.inaccessible_paths > 0)
-        guardian_score += 2;
+    double duplicate_savings_mb =
+        duplicate_savings / (1024.0 * 1024.0);
+
+    int savings_points = 0;
+
+    if (duplicate_savings_mb >= 100)
+        savings_points = 10;
+    else if (duplicate_savings_mb >= 50)
+        savings_points = 5;
+    else if (duplicate_savings_mb >= 10)
+        savings_points = 2;
+    else if (duplicate_savings_mb > 0)
+        savings_points = 1;
+
+    double guardian_score =
+        duplicate_points +
+        temporary_points +
+        empty_points +
+        large_points +
+        inaccessible_points +
+        savings_points;
 
     if (guardian_score > 100)
         guardian_score = 100;
 
-    printf("Guardian Assessment Score: %.2f / 100\n",
+    printf("\nFolder Risk Factors:\n");
+
+    printf("Duplicate files:       +%d points\n",
+           duplicate_points);
+
+    printf("Temporary files:      +%d points\n",
+           temporary_points);
+
+    printf("Empty files:          +%d points\n",
+           empty_points);
+
+    printf("Large files:          +%d points\n",
+           large_points);
+
+    printf("Inaccessible paths:   +%d points\n",
+           inaccessible_points);
+
+    printf("Duplicate space:      +%d points\n",
+           savings_points);
+
+    printf("\nFolder Guardian Score: %.2f / 100\n",
            guardian_score);
 
-    printf("\nOVERALL GUARDIAN RISK: ");
+    printf("\nFOLDER RISK LEVEL: ");
 
-    if (guardian_score >= 95)
+    if (guardian_score >= 70)
     {
         printf("CRITICAL\n");
-        printf("Immediate attention is required.\n");
+        printf("This folder has significant storage concerns.\n");
     }
-    else if (guardian_score >= 85)
+    else if (guardian_score >= 40)
     {
         printf("HIGH\n");
-        printf("Multiple storage concerns require attention.\n");
+        printf("Several storage concerns require review.\n");
     }
-    else if (guardian_score >= 70)
+    else if (guardian_score >= 20)
     {
         printf("NOTICE\n");
-        printf("Some storage concerns need review.\n");
+        printf("Some storage concerns need attention.\n");
     }
     else
     {
         printf("NORMAL\n");
-        printf("No significant storage risks detected.\n");
+        printf("Few or no significant storage concerns detected.\n");
     }
 
     /* GUARDIAN RECOMMENDATIONS */
