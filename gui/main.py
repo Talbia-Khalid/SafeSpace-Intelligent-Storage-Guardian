@@ -3224,21 +3224,21 @@ class SafeSpaceApp(ctk.CTk):
 
                     return
 
-                # OVERALL GUARDIAN RISK
+                # FOLDER GUARDIAN RISK
 
-                if "OVERALL GUARDIAN RISK: CRITICAL" in output:
+                if "FOLDER RISK LEVEL: CRITICAL" in output:
                     risk = "CRITICAL"
                     risk_color = RED
 
-                elif "OVERALL GUARDIAN RISK: HIGH" in output:
+                elif "FOLDER RISK LEVEL: HIGH" in output:
                     risk = "HIGH"
                     risk_color = ORANGE
 
-                elif "OVERALL GUARDIAN RISK: NOTICE" in output:
+                elif "FOLDER RISK LEVEL: NOTICE" in output:
                     risk = "NOTICE"
                     risk_color = ORANGE
 
-                elif "OVERALL GUARDIAN RISK: NORMAL" in output:
+                elif "FOLDER RISK LEVEL: NORMAL" in output:
                     risk = "NORMAL"
                     risk_color = GREEN
 
@@ -3251,14 +3251,14 @@ class SafeSpaceApp(ctk.CTk):
                     text_color=risk_color
                 )
 
-                # GUARDIAN SCORE
+                # FOLDER GUARDIAN SCORE
 
                 score = "Not available"
 
                 for line in output.splitlines():
 
                     if line.strip().startswith(
-                        "Guardian Assessment Score:"
+                        "Folder Guardian Score:"
                     ):
 
                         score = line.split(":", 1)[1].strip()
