@@ -3574,10 +3574,12 @@ class SafeSpaceApp(ctk.CTk):
         category_filter = ctk.CTkOptionMenu(
             filter_frame,
             values=[
-                "All Events",
-                "Created",
-                "Modified",
-                "Deleted",
+              "All Events",
+               "Created",
+               "Modified",
+               "Deleted",
+               "Guardian Notice",
+               "Guardian High Risk",
                 "System"
             ],
             width=145,
@@ -3652,10 +3654,12 @@ class SafeSpaceApp(ctk.CTk):
             for record in reversed(visible_records):
 
                 colors = {
-                    "Created": GREEN,
-                    "Modified": CYAN,
-                    "Deleted": RED,
-                    "System": PURPLE
+                   "Created": GREEN,
+                   "Modified": CYAN,
+                   "Deleted": RED,
+                   "Guardian Notice": ORANGE,
+                   "Guardian High Risk": RED,
+                   "System": PURPLE
                 }
 
                 color = colors.get(record["type"], GREEN)
@@ -3719,6 +3723,21 @@ class SafeSpaceApp(ctk.CTk):
         # --------------------------------------------------
         # ADD ACTIVITY RECORD
         # --------------------------------------------------
+        def schedule_feed_render():
+
+            if (
+                not monitor_paused["value"]
+                and not feed_render_pending["value"]
+            ):
+                feed_render_pending["value"] = True
+
+                def update_feed():
+                    feed_render_pending["value"] = False
+
+                    if not monitor_paused["value"]:
+                        render_feed()
+
+                self.after(100, update_feed)
 
         def add_record(message):
 
@@ -3727,9 +3746,42 @@ class SafeSpaceApp(ctk.CTk):
             if not message:
                 return
 
+            # Combine Guardian alert details with the alert above
+            guardian_details = {
+                "Files created in current window:": "Guardian Notice",
+                "Files deleted in current window:": "Guardian High Risk",
+                "Modification events in current window:": "Guardian Notice"
+            }
+
+            for prefix, expected_type in guardian_details.items():
+
+                if message.startswith(prefix):
+
+                    if (
+                        activity_records
+                        and activity_records[-1]["type"] == expected_type
+                        and activity_records[-1]["message"].startswith(
+                            "[GUARDIAN"
+                        )
+                    ):
+
+                        activity_records[-1]["message"] += "\n" + message
+
+                        schedule_feed_render()
+
+                        return
+
             event_type = "System"
 
-            if message.startswith("[FILE CREATED]"):
+            # Guardian warnings
+            if message.startswith("[GUARDIAN NOTICE]"):
+                event_type = "Guardian Notice"
+
+            elif message.startswith("[GUARDIAN HIGH RISK]"):
+                event_type = "Guardian High Risk"
+
+            # Normal file events
+            elif message.startswith("[FILE CREATED]"):
                 event_type = "Created"
                 statistics["created"] += 1
 
@@ -3737,11 +3789,15 @@ class SafeSpaceApp(ctk.CTk):
                 event_type = "Modified"
                 statistics["modified"] += 1
 
-            elif message.startswith("[FILE DELETED]"):
-                event_type = "Deleted"
-                statistics["deleted"] += 1
+            elif (
+                message.startswith("[FILE DELETED]")
+                or message.startswith("[FILE MOVED OUT]")
+              ):
+               event_type = "Deleted"
+               statistics["deleted"] += 1
 
-            if event_type != "System":
+            # Count only actual file events
+            if event_type in ("Created", "Modified", "Deleted"):
                 statistics["total"] += 1
 
             record = {
@@ -3754,8 +3810,7 @@ class SafeSpaceApp(ctk.CTk):
 
             update_statistics()
 
-            if not monitor_paused["value"]:
-                render_feed()
+            schedule_feed_render()
 
         # --------------------------------------------------
         # MONITORING VARIABLES
@@ -3765,6 +3820,7 @@ class SafeSpaceApp(ctk.CTk):
         test_file = {"path": None}
 
         monitor_paused = {"value": False}
+        feed_render_pending = {"value": False}
 
         self.monitor_process = None
         self.monitor_queue = queue.Queue()
@@ -3816,7 +3872,7 @@ class SafeSpaceApp(ctk.CTk):
 
             try:
                 for line in process.stdout:
-                    self.monitor_queue.put(line.rstrip())
+                 self.monitor_queue.put(line.rstrip())
 
             except Exception as error:
                 self.monitor_queue.put(
@@ -4128,9 +4184,12 @@ class SafeSpaceApp(ctk.CTk):
 
             folder_path = selected_folder["path"]
 
+            # Generate a unique filename for every click
+            file_name = f"safespace_activity_test_{time.time_ns()}.txt"
+
             file_path = os.path.join(
                 folder_path,
-                "safespace_activity_test.txt"
+                file_name
             )
 
             try:
@@ -4138,13 +4197,8 @@ class SafeSpaceApp(ctk.CTk):
                 with open(file_path, "x") as file:
                     file.write("SafeSpace Activity Monitor Test\n")
 
+                # Keep the latest file for Modify and Delete buttons
                 test_file["path"] = file_path
-
-                add_record("Test file created successfully.")
-
-            except FileExistsError:
-
-                add_record("Test file already exists. Delete it first.")
 
             except Exception as error:
 
