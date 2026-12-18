@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="SafeSpace — Intelligent Storage Guardian. Monitor, analyze and protect your Linux storage.">
+<title>SafeSpace | Intelligent Storage Guardian</title>
+<style>
+:root {
+    --bg:#0b1018;
+    --panel:#111a27;
+    --card:#172231;
+    --border:#29384c;
+    --blue:#5b91ff;
+    --cyan:#42d5e8;
+    --green:#3ddbA0;
+    --text:#edf3fc;
+    --muted:#9baabd;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+html { scroll-behavior:smooth; }
+body {
+    background:var(--bg);
+    color:var(--text);
+    font-family:Inter, "Segoe UI", Arial, sans-serif;
+    line-height:1.7;
+}
+a { color:inherit; text-decoration:none; }
+nav {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:20px 8%; border-bottom:1px solid var(--border);
+    background:rgba(11,16,24,.94); position:sticky; top:0; z-index:10;
+}
+.logo { font-size:22px; font-weight:750; letter-spacing:.4px; }
+.logo span { color:var(--blue); }
+.navlinks { display:flex; gap:26px; color:var(--muted); font-size:14px; }
+.navlinks a:hover { color:var(--cyan); }
+.hero {
+    padding:105px 8% 95px;
+    background:radial-gradient(ellipse at 75% 25%, #19365b 0%, transparent 42%);
+}
+.eyebrow {
+    color:var(--cyan); text-transform:uppercase; letter-spacing:3px;
+    font-size:12px; font-weight:700;
+}
+h1 { font-size:clamp(42px,6vw,72px); line-height:1.12; margin:20px 0; max-width:800px; }
+h1 span { color:var(--blue); }
+.hero p { max-width:660px; color:var(--muted); font-size:18px; }
+.actions { display:flex; gap:14px; flex-wrap:wrap; margin-top:32px; }
+.button {
+    display:inline-block; padding:12px 22px; border-radius:8px;
+    background:var(--blue); color:white; font-weight:650;
+    border:1px solid var(--blue);
+}
+.button.secondary { background:transparent; border-color:var(--border); }
+.button:hover { filter:brightness(1.12); }
+.status { margin-top:38px; color:var(--green); font-size:13px; letter-spacing:1px; }
+section { padding:78px 8%; }
+.section-head { max-width:680px; margin-bottom:35px; }
+h2 { font-size:34px; margin-bottom:12px; }
+.section-head p, .muted { color:var(--muted); }
+.grid {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(235px,1fr));
+    gap:18px;
+}
+.card {
+    background:var(--card); border:1px solid var(--border);
+    border-radius:13px; padding:24px;
+}
+.card .icon { font-size:25px; margin-bottom:13px; }
+.card h3 { font-size:18px; margin-bottom:8px; }
+.card p { color:var(--muted); font-size:14px; }
+.alt { background:#0e1621; }
+.architecture {
+    display:flex; justify-content:center; align-items:center;
+    flex-wrap:wrap; gap:12px; margin-top:30px;
+}
+.architecture div {
+    padding:18px 22px; border:1px solid var(--border);
+    border-radius:10px; background:var(--card); text-align:center;
+    min-width:150px; font-weight:650;
+}
+.architecture span { color:var(--cyan); font-size:22px; }
+.tech { color:var(--cyan); font-size:13px; margin-top:12px; }
+.download-box {
+    border:1px solid var(--border); border-radius:16px;
+    padding:35px; background:linear-gradient(120deg,#14243a,#111a27);
+}
+.note { color:var(--muted); font-size:13px; margin-top:17px; }
+footer {
+    border-top:1px solid var(--border); padding:28px 8%;
+    color:var(--muted); font-size:13px; display:flex;
+    justify-content:space-between; gap:15px; flex-wrap:wrap;
+}
+@media(max-width:700px) {
+    nav { align-items:flex-start; gap:15px; flex-direction:column; }
+    .navlinks { gap:14px; flex-wrap:wrap; }
+    .hero { padding-top:75px; }
+    section { padding:58px 7%; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+    <a class="logo" href="#">Safe<span>Space</span></a>
+    <div class="navlinks">
+        <a href="#features">Features</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#technology">Technology</a>
+        <a href="#download">Download</a>
+        <a href="https://github.com/Talbia-Khalid/SafeSpace-Intelligent-Storage-Guardian">GitHub</a>
+    </div>
+</nav>
+
+<header class="hero">
+    <div class="eyebrow">Intelligent Storage Guardian · Linux</div>
+    <h1>Your files.<br><span>Your control.</span></h1>
+    <p>
+        SafeSpace is a Linux desktop application designed to make storage
+        management smarter. Analyze files, detect duplicates, monitor
+        activity and identify unusual storage changes through one interface.
+    </p>
+    <div class="actions">
+        <a class="button" href="#features">Explore Features</a>
+        <a class="button secondary" href="https://github.com/Talbia-Khalid/SafeSpace-Intelligent-Storage-Guardian">View Source Code</a>
+    </div>
+    <div class="status">● STORAGE INTELLIGENCE · LINUX DESKTOP APPLICATION</div>
+</header>
+
+<section id="features">
+    <div class="section-head">
+        <div class="eyebrow">What SafeSpace does</div>
+        <h2>One place for storage intelligence.</h2>
+        <p>Tools for understanding storage usage, finding file issues and keeping track of filesystem activity.</p>
+    </div>
+    <div class="grid">
+        <article class="card"><div class="icon">▤</div><h3>Storage Analyzer</h3><p>View storage capacity, used space, available space and usage trends.</p></article>
+        <article class="card"><div class="icon">▦</div><h3>Folder Analyzer</h3><p>Examine folders, file counts, subfolders and file categories.</p></article>
+        <article class="card"><div class="icon">⌕</div><h3>Duplicate Detector</h3><p>Identify duplicate files using SHA-256 content hashing.</p></article>
+        <article class="card"><div class="icon">◉</div><h3>Activity Monitor</h3><p>Monitor filesystem events and flag unusually rapid file activity.</p></article>
+        <article class="card"><div class="icon">⚑</div><h3>Emergency Mode</h3><p>Review storage risks and inspect findings such as duplicate, empty and temporary files.</p></article>
+        <article class="card"><div class="icon">⌂</div><h3>Recovery Vault</h3><p>Keep track of files managed through the recovery vault.</p></article>
+        <article class="card"><div class="icon">✧</div><h3>AI Guardian</h3><p>Use anomaly detection to identify unusual changes in storage usage and growth.</p></article>
+        <article class="card"><div class="icon">▥</div><h3>Reports & History</h3><p>Review recorded storage history and generate storage reports.</p></article>
+        <article class="card"><div class="icon">⌁</div><h3>Cleanup Recommendations</h3><p>Review potential opportunities to free up storage space.</p></article>
+    </div>
+</section>
+
+<section class="alt" id="architecture">
+    <div class="section-head">
+        <div class="eyebrow">System architecture</div>
+        <h2>How the application works</h2>
+        <p>SafeSpace combines a Python desktop interface with C-based system operations, Python-based anomaly detection and an SQLite database.</p>
+    </div>
+    <div class="architecture">
+        <div>Python GUI<br><small class="muted">CustomTkinter</small></div>
+        <span>⇄</span>
+        <div>C Backend<br><small class="muted">Linux operations</small></div>
+        <span>⇄</span>
+        <div>SQLite<br><small class="muted">Storage records</small></div>
+    </div>
+    <div class="architecture">
+        <div>Python AI Guardian<br><small class="muted">Scikit-learn</small></div>
+        <span>⇄</span>
+        <div>Linux Filesystem<br><small class="muted">File and storage data</small></div>
+    </div>
+</section>
+
+<section id="technology">
+    <div class="section-head">
+        <div class="eyebrow">Technology stack</div>
+        <h2>Built with practical system technologies.</h2>
+        <p>The project brings together operating-system concepts and application development.</p>
+    </div>
+    <div class="grid">
+        <article class="card"><h3>C</h3><p>Backend filesystem operations and system-level functionality.</p><div class="tech">SYSTEM BACKEND</div></article>
+        <article class="card"><h3>Python</h3><p>Desktop interface, application integration and AI analysis.</p><div class="tech">APPLICATION & AI</div></article>
+        <article class="card"><h3>SQLite</h3><p>Persistent storage for application records and findings.</p><div class="tech">DATABASE</div></article>
+        <article class="card"><h3>Linux</h3><p>Filesystem monitoring and operating-system interfaces.</p><div class="tech">PLATFORM</div></article>
+        <article class="card"><h3>Scikit-learn</h3><p>Isolation Forest model for storage anomaly detection.</p><div class="tech">MACHINE LEARNING</div></article>
+        <article class="card"><h3>CustomTkinter</h3><p>Desktop interface components and application layout.</p><div class="tech">GUI FRAMEWORK</div></article>
+    </div>
+</section>
+
+<section class="alt" id="download">
+    <div class="download-box">
+        <div class="eyebrow">Project access</div>
+        <h2>Explore SafeSpace on GitHub.</h2>
+        <p class="muted">Browse the source code, project structure and development updates.</p>
+        <div class="actions">
+            <a class="button" href="https://github.com/Talbia-Khalid/SafeSpace-Intelligent-Storage-Guardian">View Repository</a>
+            <a class="button secondary" href="https://github.com/Talbia-Khalid/SafeSpace-Intelligent-Storage-Guardian/releases">Release Downloads</a>
+        </div>
+        <p class="note">The packaged Linux installer is being checked for compatibility before it is advertised as a verified download. SafeSpace is currently intended for Linux systems.</p>
+    </div>
+</section>
+
+<footer>
+    <div>© 2026 SafeSpace — Intelligent Storage Guardian</div>
+    <div>Linux Desktop Project · Built with C, Python and SQLite</div>
+</footer>
+
+</body>
+</html>
