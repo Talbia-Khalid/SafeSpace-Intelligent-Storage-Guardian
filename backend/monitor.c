@@ -17,11 +17,67 @@
 
 volatile sig_atomic_t monitoring = 1;
 
+
+/* --------------------------------------------------
+   STOP MONITORING
+-------------------------------------------------- */
+
 void stop_monitoring(int signal_number)
 {
     (void)signal_number;
     monitoring = 0;
 }
+
+
+/* --------------------------------------------------
+   ROLLING EVENT WINDOW
+-------------------------------------------------- */
+
+static int update_event_window(
+    time_t timestamps[],
+    int *count,
+    int limit,
+    time_t current_time
+)
+{
+    int i;
+
+    /* Remove events older than 10 seconds */
+    while (
+        *count > 0 &&
+        difftime(current_time, timestamps[0]) >= ACTIVITY_WINDOW
+    )
+    {
+        for (i = 1; i < *count; i++)
+        {
+            timestamps[i - 1] = timestamps[i];
+        }
+
+        (*count)--;
+    }
+
+    /* Make room for the newest event */
+    if (*count == limit)
+    {
+        for (i = 1; i < *count; i++)
+        {
+            timestamps[i - 1] = timestamps[i];
+        }
+
+        (*count)--;
+    }
+
+    /* Store the current event */
+    timestamps[*count] = current_time;
+    (*count)++;
+
+    return *count;
+}
+
+
+/* --------------------------------------------------
+   DIRECTORY ACTIVITY MONITOR
+-------------------------------------------------- */
 
 void monitor_directory(char path[])
 {
@@ -38,10 +94,14 @@ void monitor_directory(char path[])
     int delete_alert = 0;
     int modify_alert = 0;
 
-    time_t window_start = 0;
+    /* Store timestamps for each event type */
+    time_t create_times[CREATE_LIMIT];
+    time_t delete_times[DELETE_LIMIT];
+    time_t modify_times[MODIFY_LIMIT];
 
     monitoring = 1;
 
+    /* Initialize inotify */
     fd = inotify_init();
 
     if (fd < 0)
@@ -50,6 +110,7 @@ void monitor_directory(char path[])
         return;
     }
 
+    /* Add directory watch */
     watch = inotify_add_watch(
         fd,
         path,
@@ -64,6 +125,7 @@ void monitor_directory(char path[])
         return;
     }
 
+    /* Configure signal handling */
     struct sigaction action;
 
     memset(&action, 0, sizeof(action));
@@ -76,13 +138,20 @@ void monitor_directory(char path[])
 
     sigaction(SIGINT, &action, NULL);
 
+    /* Display monitoring information */
     printf("\n===== INTELLIGENT ACTIVITY GUARDIAN =====\n");
+
     printf("Monitoring folder: %s\n", path);
+
     printf("Activity detection window: %d seconds\n",
            ACTIVITY_WINDOW);
+
     printf("Press CTRL+C to stop monitoring.\n");
+
     printf("=========================================\n");
 
+
+    /* Main monitoring loop */
     while (monitoring)
     {
         int length = read(fd, buffer, sizeof(buffer));
@@ -103,42 +172,75 @@ void monitor_directory(char path[])
             struct inotify_event *event =
                 (struct inotify_event *)&buffer[i];
 
+            /* Ignore directory events */
             if (!(event->mask & IN_ISDIR))
             {
                 time_t current_time = time(NULL);
 
-                if (window_start == 0 ||
-                    difftime(current_time, window_start) >=
-                    ACTIVITY_WINDOW)
-                {
-                    created = 0;
-                    deleted = 0;
-                    modified = 0;
 
-                    create_alert = 0;
-                    delete_alert = 0;
-                    modify_alert = 0;
-
-                    window_start = current_time;
-                }
+                /* ----------------------------------
+                   FILE CREATION
+                ---------------------------------- */
 
                 if (event->mask & IN_CREATE)
                 {
                     printf("[FILE CREATED] %s\n", event->name);
-                    created++;
+
+                    created = update_event_window(
+                        create_times,
+                        &created,
+                        CREATE_LIMIT,
+                        current_time
+                    );
+
+                    if (created < CREATE_LIMIT)
+                        create_alert = 0;
                 }
+
+
+                /* ----------------------------------
+                   FILE MODIFICATION
+                ---------------------------------- */
 
                 if (event->mask & IN_MODIFY)
                 {
                     printf("[FILE MODIFIED] %s\n", event->name);
-                    modified++;
+
+                    modified = update_event_window(
+                        modify_times,
+                        &modified,
+                        MODIFY_LIMIT,
+                        current_time
+                    );
+
+                    if (modified < MODIFY_LIMIT)
+                        modify_alert = 0;
                 }
+
+
+                /* ----------------------------------
+                   FILE DELETION
+                ---------------------------------- */
 
                 if (event->mask & IN_DELETE)
                 {
                     printf("[FILE DELETED] %s\n", event->name);
-                    deleted++;
+
+                    deleted = update_event_window(
+                        delete_times,
+                        &deleted,
+                        DELETE_LIMIT,
+                        current_time
+                    );
+
+                    if (deleted < DELETE_LIMIT)
+                        delete_alert = 0;
                 }
+
+
+                /* ----------------------------------
+                   FILE MOVEMENT
+                ---------------------------------- */
 
                 if (event->mask & IN_MOVED_FROM)
                 {
@@ -150,31 +252,49 @@ void monitor_directory(char path[])
                     printf("[FILE MOVED IN] %s\n", event->name);
                 }
 
-                /* GUARDIAN ACTIVITY ANALYSIS */
+
+                /* ----------------------------------
+                   GUARDIAN ACTIVITY ANALYSIS
+                ---------------------------------- */
 
                 if (created >= CREATE_LIMIT && !create_alert)
                 {
-                    printf("\n[GUARDIAN NOTICE] Rapid file creation detected!\n");
-                    printf("Files created in current window: %d\n\n",
-                           created);
+                    printf(
+                        "\n[GUARDIAN NOTICE] Rapid file creation detected!\n"
+                    );
+
+                    printf(
+                        "Files created in current window: %d\n\n",
+                        created
+                    );
 
                     create_alert = 1;
                 }
 
                 if (deleted >= DELETE_LIMIT && !delete_alert)
                 {
-                    printf("\n[GUARDIAN HIGH RISK] Rapid file deletion detected!\n");
-                    printf("Files deleted in current window: %d\n\n",
-                           deleted);
+                    printf(
+                        "\n[GUARDIAN HIGH RISK] Rapid file deletion detected!\n"
+                    );
+
+                    printf(
+                        "Files deleted in current window: %d\n\n",
+                        deleted
+                    );
 
                     delete_alert = 1;
                 }
 
                 if (modified >= MODIFY_LIMIT && !modify_alert)
                 {
-                    printf("\n[GUARDIAN NOTICE] Repeated file modifications detected!\n");
-                    printf("Modification events in current window: %d\n\n",
-                           modified);
+                    printf(
+                        "\n[GUARDIAN NOTICE] Repeated file modifications detected!\n"
+                    );
+
+                    printf(
+                        "Modification events in current window: %d\n\n",
+                        modified
+                    );
 
                     modify_alert = 1;
                 }
@@ -186,6 +306,8 @@ void monitor_directory(char path[])
         fflush(stdout);
     }
 
+
+    /* Clean up monitoring resources */
     inotify_rm_watch(fd, watch);
 
     close(fd);
